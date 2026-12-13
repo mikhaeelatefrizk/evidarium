@@ -49,7 +49,7 @@ Hosted calls to inference/execution return a clear conflict response explaining 
 | `GET /api/projects/:id/retrieve?q=term&kind=all&offset=0` | Project-scoped FTS5 search, 20 results per page; kinds: source, file, conversation, note, analysis, claim, all |
 | `GET /api/projects/:id/records/:kind/:recordId` | Read a selected record within its authorized project |
 | `GET /api/projects/:id/messages?before=message-id` | Previous 100 messages plus continuation cursor |
-| `POST /api/projects/:id/check-citations` with `{text}` | Check references against current saved evidence; does not claim that evidence was supplied to a model |
+| `POST /api/projects/:id/check-citations` with `{text}` | Check up to 200 citation occurrences against current saved evidence. The endpoint accepts up to 200,000 characters and returns HTTP 400 for longer input. `limit_reached` signals more than 200 occurrences. |
 
 Project reads return the latest 100 messages and `message_page`. Project JSON exports retain all messages. Local chat completion stores `messages.citation_audit`, including the run-specific evidence-access check.
 
@@ -72,13 +72,17 @@ All project paths below require the authenticated owner. Unsafe methods retain o
 | POST | `/api/projects/:id/bibliography/import` | Same body plus preview `sha256`; serialized atomic import, original decisions retained |
 | GET | `/api/projects/:id/bibliography?format=csl-json` | Export; also `ris` or `bibtex` |
 | GET | `/api/projects/:id/manuscripts` | Draft summaries |
-| POST | `/api/projects/:id/manuscripts` | `{title}` → saved empty draft, revision 1 |
+| POST | `/api/projects/:id/manuscripts` | `{title}` → saved empty draft, revision 1. Each project holds up to 20 drafts. |
 | GET / PUT / DELETE | `/api/projects/:id/manuscripts/:document` | Read; save `{title,content,revision}` with optimistic concurrency; or delete draft and revisions |
 | GET | `/api/projects/:id/manuscripts/:document/revisions` | Latest 50 saved revision summaries; append `/:revision` to read one |
 | POST | `/api/projects/:id/manuscripts/:document/preview` | `{title,content}` → safe HTML, numbered bibliography, citation warnings; no save |
 | GET | `/api/projects/:id/manuscripts/:document/export?format=html` | Saved version export; also `markdown` or `source` |
 | GET | `/api/projects/:id/screening-ledger` | Recorded stage decisions, searches and import events; `?format=csv` for stage rows |
 | GET | `/api/files/:id/upload-status` | Name, size, state, part size and checked/reserved part hashes; no storage key or upload credential |
+
+Numbering follows the first occurrence of each saved source in prose. Both `[S:id, p. 12]` and `[S:id, § 3, table 2]` use the same reference number and keep their individual locations. Confirm page and section details with the original report. File references remain literal in the manuscript.
+
+Preview, export, project import and citation checks ignore citation examples in single-line backtick spans and fenced code blocks. A fence starts with at least three backticks or tildes, indented by up to three spaces. Its closing line uses the same character at least as many times, followed only by optional spaces or tabs. If a fence remains open, the renderer warns and closes it in the Markdown copy before adding the bibliography. The source JSON preserves the saved text.
 
 A 409 on manuscript save means the supplied revision lost a race; preserve the user's draft before reloading. Imported project manuscripts receive new IDs and revision 1; references are remapped, history is not reconstructed. Multipart completion is idempotent for stored files; an interrupted `completing` state can be retried. In-flight part reservations expire after two minutes, reference import locks after five minutes. No automatic background worker or hosted job queue is implied.
 
