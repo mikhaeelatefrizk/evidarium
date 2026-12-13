@@ -30,6 +30,78 @@ test('Arabic manuscript presentation keeps research content and references intac
  assert.match(english.html,/<html lang="en" dir="ltr">/);assert.match(english.markdown,/## References/);assert.match(english.notice,/not scientific support/);assert.deepEqual({document,sources},before);
  assert.equal(renderManuscript(document,sources,'"><script>alert(1)</script>').html,english.html);
 });
+
+test('numbered citations keep the locator on each occurrence and count only prose',()=>{
+ const sources=[{id:'example',title:'Code only',decision:'exclude'},{id:'study',title:'A report'},{id:'second',title:'Another report'}];
+ const example=['  ````md','[S:example] [F:file, 9] [S:missing]','```','[S:study]','````still code','[S:second]','`````  '].join('\r\n');
+ const content=[example,'# Result [S:study, p. 3, fig. 2]','- Also [S:second] and [S:study, القسم ٥].','`[S:missing]` or ``a ` [F:file, 12]`` then [S:study, A & <B>].'].join('\r\n');
+ for(const locale of ['en','ar']){
+  const rendered=renderManuscript({title:'Chapter',content},sources,locale);
+  assert.deepEqual(rendered.references.map(r=>r.id),['study','second']);
+  assert.deepEqual(rendered.issues,[]);
+  assert.ok(rendered.markdown.includes(example+'\r\n# Result [1, p. 3, fig. 2]'));
+  assert.match(rendered.html,/<pre><code>\[S:example\] \[F:file, 9\] \[S:missing\]/);
+  assert.match(rendered.html,/Also \[2\] and \[1, القسم ٥\]/);
+  assert.match(rendered.html,/\[S:missing\]` or ``a ` \[F:file, 12\]`` then \[1, A &amp; &lt;B&gt;\]/);
+ }
+});
+
+test('an unclosed fence cannot swallow the Markdown bibliography or change the draft',()=>{
+ const content='Result [S:study, § 2].\n  ~~~~text\n~~~\n```\n[S:missing] [F:file, 9]';
+ const draft={title:'Chapter',content};
+ const result=renderManuscript(draft,[{id:'study',title:'Known report'}]);
+ assert.equal(result.issues.length,1);
+ assert.match(result.issues[0],/unclosed code fence/);
+ assert.match(result.markdown,/\[F:file, 9\]\n~~~~\n\n## References\n\n1\. .*Known report/);
+ assert.match(result.html,/<\/code><\/pre><section><h2>References/);
+ assert.equal(draft.content,content);
+});
+
+test('project imports update only complete prose citations in drafts and messages',async t=>{
+ const {call,project}=await fixture(t),prefix='projects/'+project.id;
+ const example='~~~md\r\n[S:old, page 1] [F:file, 9]\r\n~~~\r\n`[S:old]` [S:old, unfinished\r\n';
+ const content=example+'Finding [S: old , p. 4, table 2].';
+ const data={schema:'evidarium.project.v1',sources:[{id:'old',title:'Study',abstract:'Recorded text.'}],manuscripts:[{title:'Chapter',content}],messages:[{role:'user',content}]};
+ assert.equal((await call(prefix+'/import','POST',data)).status,200);
+ const restored=await(await call(prefix+'/export')).json();
+ const id=restored.sources[0].id,expected=example+'Finding [S: '+id+' , p. 4, table 2].';
+ assert.equal(restored.manuscripts[0].content,expected);
+ assert.ok(restored.messages.some(m=>m.content===expected));
+ const route=prefix+'/manuscripts/'+restored.manuscripts[0].id;
+ const source=await(await call(route+'/export?format=source')).json();
+ assert.equal(source.content,expected);
+ assert.deepEqual(source.citation_report.references.map(r=>r.id),[id]);
+ assert.deepEqual(source.citation_report.issues,[]);
+ const markdown=await(await call(route+'/export?format=markdown')).text();
+ assert.ok(markdown.includes(example+'Finding [1, p. 4, table 2].'));
+ const checked=await(await call(prefix+'/check-citations','POST',{text:expected})).json();
+ assert.deepEqual(checked.references.map(r=>[r.id,r.location,r.status]),[[id,'p. 4, table 2','abstract_available']]);
+});
+
+test('citation checks cover a full draft and count only prose against the 200-token limit',async t=>{
+ const {call,project}=await fixture(t),route='projects/'+project.id+'/check-citations';
+ const token='[S:missing, p. 7]',example='~~~\n'+token.repeat(205)+'\n~~~\n';
+ const text=example.padEnd(200000-token.length,'x')+token;
+ const result=await(await call(route,'POST',{text})).json();
+ assert.equal(result.limit_reached,false);
+ assert.deepEqual(result.references.map(r=>r.citation),[token]);
+ assert.equal(result.issues,1);
+ const capped=await(await call(route,'POST',{text:example+token.repeat(200)+'[S:another]'})).json();
+ assert.equal(capped.limit_reached,true);
+ assert.deepEqual(capped.references.map(r=>r.id),['missing']);
+ assert.equal((await call(route,'POST',{text:text+'x'})).status,400);
+});
+
+test('concurrent draft creation cannot exceed the project limit or leave orphan history',async t=>{
+ const {call,project,db}=await fixture(t),prefix='projects/'+project.id;
+ const manuscripts=Array.from({length:19},(_,i)=>({title:'Chapter '+i,content:''}));
+ assert.equal((await call(prefix+'/import','POST',{schema:'evidarium.project.v1',sources:[],manuscripts})).status,200);
+ const responses=await Promise.all(['First','Second'].map(title=>call(prefix+'/manuscripts','POST',{title})));
+ assert.deepEqual(responses.map(r=>r.status).sort(),[201,400]);
+ assert.equal((await(await call(prefix+'/manuscripts')).json()).length,20);
+ assert.equal(db.raw.prepare('SELECT COUNT(*) n FROM manuscript_revisions').get().n,20);
+ assert.equal(db.raw.prepare("SELECT COUNT(*) n FROM audit WHERE action='manuscript.created'").get().n,1);
+});
 test('manuscript preview and presentation exports accept locale without changing saved data or source interchange',async t=>{
  const {call,project}=await fixture(t),prefix='projects/'+project.id;
  const [source]=await(await call(prefix+'/sources','POST',{title:'An unchanged reference',authors:'Same author',year:2025})).json();
