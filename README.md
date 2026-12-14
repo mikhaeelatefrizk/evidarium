@@ -1,43 +1,50 @@
 # Evidarium
 
+**Screen references in English or Arabic.** Review titles and abstracts, record your reasons and export your decisions. Individual screening is free and runs in your browser without sign-in.
 
-**Current development release: 0.8.** Separate English and Arabic interfaces, a redesigned research workspace, responsive review desks and localized manuscript previews, with original evidence and drafts preserved. [Release details](docs/release-0.8.md) · [Phase 1 scope and paid-launch gates](docs/phase-1-product.md). This is not yet the complete paid product.
+[Screen my references](https://evidarium.mikhaeelatef.chatgpt.site/screening/solo?lang=en) · [افرز مراجعي](https://evidarium.mikhaeelatef.chatgpt.site/screening/solo?lang=ar) · [English guide](https://evidarium.mikhaeelatef.chatgpt.site/guide.html) · [الدليل بالعربية](https://evidarium.mikhaeelatef.chatgpt.site/guide-ar.html)
 
-**Research you can trace.** A chat-centered research workspace connecting literature, original files, screening decisions, explicit evidence, and recorded computation.
+## What you can do on the [public site](https://evidarium.mikhaeelatef.chatgpt.site/)
 
-[Open the hosted workspace](https://evidarium.mikhaeelatef.chatgpt.site) · [User guide](https://evidarium.mikhaeelatef.chatgpt.site/guide.html) · [Download the local edition](https://evidarium.mikhaeelatef.chatgpt.site/downloads/evidarium-local.zip)
+- **Screen your own references.** Import a RIS or CSL JSON file with up to 200 references and a maximum size of 1 MiB. Screening runs on your device. The browser saves your work locally when storage is available. Download a backup before clearing browser data or switching devices. Restore that backup to continue your review. You can also export your decisions or download references in CSL JSON.
+- **[Try the five-paper example](https://evidarium.mikhaeelatef.chatgpt.site/screening/public-papers?lang=en).** Compare your reasoning with illustrative decisions. The archived video shows three papers from an earlier team demonstration.
+- **[Request team access](https://evidarium.mikhaeelatef.chatgpt.site/?lang=en#guided-pilot).** The free pilot gives approved teams one private project with up to 200 references. Two reviewers use separate, verified Evidarium accounts. They screen independently, resolve disagreements and export their decision history. Send only the access request by email. Leave out research files and private information. Approval is separate from email verification.
 
-**Release 0.8.0 — development release.** This repository contains working application code and real integrations, with the verification boundaries documented below. It is not a validated autonomous scientist, a replacement for supervision or laboratory work, or an established breakthrough. It does not promise perfect answers, unlimited files/context, or universal format understanding.
+The general research workspace remains closed. Hosted AI is disabled. Researchers make the screening decisions and remain responsible for checking the underlying evidence.
 
-## New in 0.8: a coherent English or Arabic workspace
+## About this repository
 
-The shared language control updates navigation, review forms, analysis displays, known errors and status notices, and the complete guide. Arabic uses a right-to-left interface. Language changes preserve unsaved project, protocol and manuscript text; original research content and technical interchange fields keep their supplied values. HTML and Markdown manuscript presentation exports support the selected language.
+This repository documents the broader **0.8 development release**, including its standalone local edition. The release history, technical details and verification results below describe that development work. They do not establish which features are available on the public site today or validate scientific conclusions. See the [release details](docs/release-0.8.md) and [historical Phase 1 scope](docs/phase-1-product.md).
 
-The redesigned workspace has clearer navigation, readable controls, focused project actions, larger review panels and mobile keyboard navigation. Checks cover 138 JavaScript tests, 13 Python tests, independent bibliography readers, numerical fixtures, TypeScript, translation coverage, browser workflows and the actual Windows launcher. See [release 0.8](docs/release-0.8.md) for what was checked and the remaining hosted-account, recovery and scientific-review requirements. AI provision and pricing remain deferred; a separate personal AI subscription is not a product requirement.
+## Release 0.8 — English and Arabic workspaces
 
-## New in 0.7: independent screening
+The shared language control updated navigation, review forms, analysis displays, known errors, status notices and the guide. The Arabic interface used right-to-left layout. Language changes preserved unsaved project, protocol and manuscript text. Original research content and technical interchange fields kept their supplied values. HTML and Markdown manuscript exports supported the selected language.
 
-Open **Independent review** in the hosted workspace. Invite a second reviewer by email, assign saved evidence and criteria to two distinct accounts, and submit locked decisions. Peer choices stay concealed until both submissions. Agreement records an outcome; disagreements require an owner resolution with a reason. Prior decisions remain in the record. English and Arabic forms, reviewer revocation and paginated archives are included. The single-user local edition does not claim independent identities.
+The redesigned workspace added focused project actions, larger review panels and mobile keyboard navigation. The release record lists 138 JavaScript tests, 13 Python tests, independent bibliography readers, numerical fixtures, TypeScript, translation coverage, browser workflows and the Windows launcher. See [release 0.8](docs/release-0.8.md) for the scope of testing and remaining hosted-account, recovery and scientific-review requirements.
 
-The independent ledger is separate from older source labels and PRISMA counts. Project JSON is interchange, not a full backup; retain original files and the independent archive separately. See [workflow audit](docs/workflow-audit-0.7.md). Live two-account hosted acceptance and a hosted recovery drill remain required before relying on this release for irreplaceable research. AI provider and pricing decisions are deferred.
+## Release 0.7 — independent screening
 
-## New in 0.5: references and writing on the website
+This release introduced independent review with two distinct accounts. Reviewers submitted locked decisions against saved evidence and criteria. Peer choices stayed hidden until both submitted. Agreement recorded an outcome. Disagreements required the owner to resolve them and record a reason. Prior decisions stayed in the record. English and Arabic forms, reviewer revocation and paginated archives were included. The single-user local edition did not provide independent reviewer identities.
 
-**Writing & references** now provides previewed RIS/CSL JSON imports, duplicate preservation, CSL JSON/RIS/BibTeX exports, a saved manuscript editor with citation insertion, numbered bibliography previews, revision conflict protection/history, HTML/Markdown exports, and a screening ledger retaining decisions from earlier stages. Interrupted uploads can be resumed by reselecting the original file after part-hash verification. These workflows run in both editions without model access.
+The independent ledger was separate from older source labels and PRISMA counts. Project JSON was designed for interchange. Researchers needed to retain original files and the independent archive separately. The [workflow audit](docs/workflow-audit-0.7.md) identified live two-account acceptance and a hosted recovery drill as outstanding checks.
 
-The release passed 59 JavaScript checks and independent RIS/BibTeX reader checks. See [release 0.5](docs/release-0.5.md) for the actual evidence and limits. Hosted AI is still disabled; these additions do not establish a complete thesis environment or validated scientific judgment.
+## Release 0.5 — references and writing
 
-## New in 0.4: real website computation
+**Writing & references** introduced previewed RIS/CSL JSON imports, duplicate preservation, CSL JSON/RIS/BibTeX exports, a saved manuscript editor with citation insertion, numbered bibliography previews, revision conflict protection/history, HTML/Markdown exports, and a screening ledger retaining decisions from earlier stages. Interrupted uploads can be resumed by reselecting the original file after part-hash verification. These features were implemented in the development workspace without requiring model access.
 
-The hosted website now runs CSV descriptive statistics, native REML/Knapp–Hartung meta-analysis, UTF-8 text extraction and PDF text extraction **without installing the local app**. Inputs are checksummed, tasks require approval, results retain provenance, and extracted passages support exact-text evidence receipts. Results include tables, CSV/JSON exports and a downloadable meta-analysis forest plot.
+The release passed 59 JavaScript checks and independent RIS/BibTeX reader checks. See [release 0.5](docs/release-0.5.md) for the evidence and limits. Hosted AI was disabled. The release did not establish a complete thesis environment or validate scientific judgment.
 
-The native meta-analysis is Evidarium JavaScript, not the R/metafor package. Twenty actual R/metafor reference cases passed the declared tolerance. A fixed-data [server reference check](https://evidarium.mikhaeelatef.chatgpt.site/api/science-check) executes CSV, BCG meta-analysis and two-page PDF parsing on the server. It does not validate private-account flows or scientific interpretation.
+## Release 0.4 — website computation
 
-Website limits: CSV/text 1 MiB; CSV 50,000 rows / 100 columns / 250,000 cells; meta-analysis 3–200 independent effects; PDF 5 MiB / 50 pages; extracted text 200,000 characters. PDF reading is text-only, with partial coverage reported. **Hosted AI chat remains disabled**; specialist engines still need their documented environments.
+The development website introduced CSV descriptive statistics, native REML/Knapp–Hartung meta-analysis, UTF-8 text extraction and PDF text extraction. It recorded input checksums, required task approval and retained provenance. Extracted passages supported exact-text evidence receipts. Results included tables, CSV/JSON exports and a downloadable meta-analysis forest plot.
+
+Evidarium implemented the native meta-analysis in JavaScript. Twenty R/metafor reference cases passed the declared tolerance. A fixed-data server check covered CSV, BCG meta-analysis and two-page PDF parsing. That check did not validate private-account flows or scientific interpretation.
+
+The development release limited CSV and text files to 1 MiB, CSV tables to 50,000 rows, 100 columns and 250,000 cells, and meta-analysis to 3–200 independent effects. PDF files were limited to 5 MiB and 50 pages. Extraction was limited to 200,000 characters. PDF reading covered text only and reported partial coverage. Hosted AI chat was disabled. Specialist engines required separate environments.
 
 See [release 0.4](docs/release-0.4.md) for the mechanism, verification and unfinished work.
 
-## New in 0.3
+## Release 0.3
 
 - Fixed ASReview's real input contract, INDRA agent identity collisions and dropped-statement handling, CSV ambiguity, and meta-analysis output precision.
 - Separate optional-engine environments prevent dependency conflicts with authorization and other engines.
@@ -50,7 +57,7 @@ See the [release evidence and remaining blockers](docs/release-0.3.md) and [prev
 
 ## The central idea
 
-A fluent answer is not the research record. Evidarium keeps that record explicit:
+The broader development workspace was designed to keep an explicit research record.
 
 1. **Question and protocol.** Save the question, eligibility criteria, and search permission in a versioned activity trail.
 2. **Evidence.** Search Europe PMC, PubMed, or Crossref, retain identifiers, and make stage-specific inclusion/exclusion decisions with reasons.
@@ -61,9 +68,9 @@ A fluent answer is not the research record. Evidarium keeps that record explicit
 
 An exact quote match proves text presence, not scientific truth. An execution record proves a particular computation ran, not that its assumptions were appropriate. These distinctions are part of the data model.
 
-## Two deployment modes
+## Two deployment modes in the 0.8 development release
 
-| Capability | Hosted workspace | Standalone local edition |
+| Capability | Historical hosted implementation | Standalone local edition |
 |---|---|---|
 | Private projects and protocol | ChatGPT identity, D1 storage | Single-user local SQLite |
 | Literature search and screening | Europe PMC + PubMed + Crossref | Same endpoints and workflow |
@@ -74,22 +81,22 @@ An exact quote match proves text presence, not scientific truth. An execution re
 | Project interchange | JSON, screening CSV, RIS, BibTeX, CSL JSON, drafts | Same formats; originals separately |
 | Automatic cloud/local sync | **Not implemented** | Import/export only |
 
-The local edition is a complete standalone application served on `http://127.0.0.1:4317`. It is not an authorization bridge for the hosted site. ChatGPT identity used to sign in to a website is distinct from permission to consume a ChatGPT plan. The official local open-source flow does not automatically authorize a remote hosted service. Hosted plan inference requires the appropriate OpenAI approval and integration.
+The standalone local edition runs on `http://127.0.0.1:4317`. Its data stays separate from browser screening and the hosted team pilot. Authorizing an optional model connection locally grants no inference permissions to the public site.
 
-The real account-specific model catalog is fetched after authorization. The selected model slug is sent unchanged; inference never silently substitutes another model. Availability and quota are controlled by the account/provider. This application does not establish a universal “best model,” inherit ChatGPT memory, or import existing ChatGPT conversations.
+The local edition requests the account-specific model catalog after authorization. Availability and quota depend on the account and provider. The application does not import ChatGPT conversations or memory. The release record lists live authorization and inference as unverified.
 
-## Run the local release
+## Run the local release from source
 
-1. Install **Node.js 24.19+** and **Python 3.11+** from their official vendors.
-2. Download and extract `evidarium-local.zip` from the link above.
-3. macOS/Linux: run `bash start.sh`. Windows: run `./start-windows.ps1` from PowerShell. If your system policy blocks scripts, follow your organization's approved procedure; you can also run the documented commands in [Local setup](docs/local-setup.md) individually.
-4. Keep the terminal open. The app opens the loopback URL above.
-5. Optional: the existing local model connection is under **Research engine settings → Continue with ChatGPT**. Use it only if you choose to authorize an eligible account. Evidence, review, native analysis and writing workflows do not require this connection.
-6. Create a project, upload a file, prepare an analysis, review it under **Activity**, then approve.
+For individual screening, [open the browser version](https://evidarium.mikhaeelatef.chatgpt.site/screening/solo?lang=en). The following steps are for the separate development workspace.
 
-The local ZIP includes XML, statistics and PDF-reader JavaScript dependencies. The launcher creates a project-local `.venv` and downloads the pinned base Python packages. It does not install heavyweight scientific engines, Docker, R, Julia, or model weights. A secure OS credential store is required. Linux needs a working Secret Service/keyring session.
+1. Install **Node.js 24.19+** and **Python 3.11+**. Follow the [local setup guide](docs/local-setup.md) for system requirements.
+2. Clone this repository, open its root directory and run the install and build commands below.
+3. Run `bash start.sh` on macOS or Linux. On Windows, use `./start-windows.ps1` from PowerShell instead. If your organization restricts scripts, consult the individual commands in the setup guide.
+4. Keep the terminal open while using the loopback application. The optional local model connection requires separate authorization. The evidence, review, native analysis and writing features work without it.
 
-From source:
+The launcher creates a project-local `.venv` and downloads the pinned base Python packages. Heavyweight scientific engines, Docker, R, Julia and model weights require separate installation. A secure OS credential store is required. Linux needs a working Secret Service/keyring session.
+
+The following commands build the local interface and launch it on macOS or Linux.
 
 ```bash
 corepack pnpm install --frozen-lockfile
@@ -97,16 +104,16 @@ corepack pnpm build:local
 bash start.sh
 ```
 
-The release contains prebuilt local UI assets; no frontend build is needed to use that download. Default data lives in `~/.evidarium`. See [configuration and backup](docs/local-setup.md).
+Default data lives in `~/.evidarium`. See [configuration and backup](docs/local-setup.md).
 
-## Scientific engines
+## Scientific engines in the development release
 
 All adapters call actual packages or runtimes. Missing dependencies produce errors, not simulated research results. Several adapters now have bounded execution and reference checks, listed in the release record. **None has broad independent scientific validation.** Research interpretation still requires qualified review.
 
 | Engine | Actual operation | Status and constraints |
 |---|---|---|
-| Website PDF/text | unpdf 1.8.1 / PDF.js; UTF-8 decoding | No installation; bounded text extraction. No OCR or layout interpretation. |
-| Website CSV/meta-analysis | Evidarium JavaScript + jStat 1.9.6 | Descriptive statistics and intercept-only REML/Knapp–Hartung; 20 R/metafor reference cases. |
+| Development website PDF/text | unpdf 1.8.1 / PDF.js; UTF-8 decoding | Bounded text extraction. No OCR or layout interpretation. |
+| Development website CSV/meta-analysis | Evidarium JavaScript + jStat 1.9.6 | Descriptive statistics and intercept-only REML/Knapp–Hartung; 20 R/metafor reference cases. |
 | Base extraction | pypdf, python-docx, openpyxl, UTF-8 text readers | Text, CSV, DOCX and XLSX execution tested; format-specific coverage reported. No default OCR or image interpretation. |
 | Descriptive CSV analysis | NumPy finite-number summaries | Tested against a hand-computed reference and through the real worker protocol. |
 | Docling | Structured document conversion through `DocumentConverter` | DOCX prose/table fixture passed; OCR and complex PDFs remain unverified. Additional models/resources may download. |
@@ -114,18 +121,18 @@ All adapters call actual packages or runtimes. Missing dependencies produce erro
 | ASReview | Learning from included/excluded labels, ranking remaining records | Real 3,453-record dataset processed; approval workflow checked. Preserves decisions; does not certify recall. |
 | PySR | Symbolic regression, fixed-seed train/test split | Known-equation and 442-row real-data fits executed. Julia runtime setup remains substantial; equations are not established laws. |
 | INDRA | Parse supplied INDRA statement JSON into mechanistic claim data | Synthetic representation/identity/rejection checks passed. No bundled PDF-to-mechanism reader or biological validation. |
-| PaperQA2 | `Docs` ingestion/query with an explicitly configured local Ollama model | Optional; separate specialist model, not ChatGPT subscription inference. |
+| PaperQA2 | `Docs` ingestion/query with an explicitly configured local Ollama model | Optional specialist model running separately from the hosted service. |
 | OpenScholar | Its upstream `run.py` in a configured local GPU environment | Experimental; requires upstream input schema, model weights, and runtime. |
 | Biomni | A1 inside a configured offline Docker worker with a local model | Experimental recipe; heavy environment and suitable model required. Network-dependent tools cannot work offline. |
 | Custom Python | Reviewed code in a constrained Docker container | Real Docker test passed for execution, disabled network, read-only root, artifacts and image identity. Not a security certification. |
 
 See [engine contracts and exact parameters](docs/engines.md). We do not present optional installations as verified ready-to-use capabilities.
 
-## Architecture
+## Architecture of the development release
 
 ```mermaid
 flowchart TD
-  U[Research workspace] --> H[Hosted API]
+  U[Development workspace] --> H[Hosted development API]
   U --> L[Standalone local API]
   H --> D[Private D1 records]
   H --> R[Originals in R2]
@@ -140,20 +147,20 @@ flowchart TD
   E --> S
 ```
 
-The same React interface and shared HTTP application run in both editions. The hosted route obtains a verified ChatGPT identity server-side. Every project child lookup checks parent ownership. The local API binds only to loopback and rejects foreign hosts/origins. OAuth tokens stay in the OS credential store and are never sent to the hosted service or stored in the browser.
+The 0.8 development architecture used a shared React interface and HTTP application. Its original hosted route used server-side ChatGPT identity checks and parent ownership checks on project records. The local API binds to loopback and rejects foreign hosts and origins. Local OAuth tokens use the OS credential store. The public screening service has a different access model, described at the top of this page.
 
 Read [Architecture](docs/architecture.md), [Security and privacy](SECURITY.md), and [API reference](docs/api.md).
 
-## Verification
+## Verification of the development release
 
-The release checks include:
+Recorded checks included the following.
 
 - TypeScript compilation and both frontend/deployment builds.
 - HTTP-core tests covering account isolation, cross-origin rejection, DOI deduplication, exclusion reasons, upload integrity/missing parts, export/import, provider failures, task approval/failure, evidence receipts, and search restrictions.
 - Python tests for known CSV results, extraction, bounded ingestion, unknown-engine rejection, and streamed-event parsing.
 - A real Python worker subprocess computing a known CSV result.
 
-The release includes bounded R/Docker checks and a synthetic 20,000-message load check. These are not live OAuth, GPU, accessibility, cross-browser, concurrency, penetration, or scientific-validation certifications. The development environment does not provide supported browser QA for this Site. See [verification record](docs/verification.md) for exact results and remaining gates.
+The release included bounded R/Docker checks and a synthetic 20,000-message load check. These checks did not establish live OAuth, GPU, accessibility, cross-browser, concurrency, penetration-testing or scientific-validation coverage. See the [verification record](docs/verification.md) for exact results and remaining checks.
 
 ```bash
 node --test tests/*.test.mjs
@@ -161,9 +168,11 @@ node --test tests/*.test.mjs
 EVIDARIUM_TEST_PYTHON="$PWD/.venv/bin/python" node --test tests/worker.test.mjs
 ```
 
-The worker test is skipped without an explicitly provided Python environment. No tests silently call a paid model or use an account credential.
+The worker test is skipped without an explicitly provided Python environment. The tests do not silently call a model that incurs charges or use an account credential.
 
-## Explicit limits
+## Explicit limits of the development release
+
+These figures describe the broader workspace in this repository. Public individual screening accepts a RIS or CSL JSON file up to 1 MiB with up to 200 references. The separate team pilot allows up to 200 references in one approved project.
 
 - Bibliography import: 1 MiB / 200 records; RIS and the documented CSL JSON subset. Manuscripts: 20 per project, 200,000 characters each, latest 50 saved revisions. Basic numbered bibliography only; not journal-specific formatting.
 
@@ -177,7 +186,7 @@ The worker test is skipped without an explicitly provided Python environment. No
 - Import: UI accepts a 2 MiB project JSON; endpoint maximum 3 MiB, with collection limits documented in the guide. Export includes full audit history; file contents are separate.
 - One local analysis and one local chat run at a time. Optional engines may need more resources than the machine provides.
 
-## What is not implemented
+## What the development release did not implement
 
 Institutional multi-user collaboration, automatic distributed/cloud compute rental, complete citation-manager synchronization/Word integration, journal submission, complete qualitative-analysis workflows, a LaTeX thesis IDE, general audio/video transcription, autonomous wet-lab work, guaranteed discovery, universal parsing, cryptographically tamper-proof audit logs, automatic project sync, and approved hosted ChatGPT plan inference are not implemented. There are no buttons claiming these capabilities work.
 
@@ -185,13 +194,13 @@ A website permission prompt alone cannot grant arbitrary access to a person's co
 
 ## Publishing and GitHub
 
-The hosted edition uses the ChatGPT Sites Vinext starter, D1, and R2. `.openai/hosting.json` identifies the deployment; preserve that identity when updating this Site. The Sites publishing workflow owns source synchronization, builds, migrations, and deployment. Do not copy another user's deployment identity when forking.
+The historical hosted implementation used the ChatGPT Sites Vinext starter, D1 and R2. The Sites publishing workflow manages builds, migrations and deployment. Forks should use their own site identity.
 
-A GitHub repository and a running website are different deliverables. The website link above is the application entry point; GitHub stores source and documentation. The source archive includes a portable local release path and the hosted source. The public source repository is [mikhaeelatefrizk/evidarium](https://github.com/mikhaeelatefrizk/evidarium).
+The [public site](https://evidarium.mikhaeelatef.chatgpt.site/) provides screening. This [GitHub repository](https://github.com/mikhaeelatefrizk/evidarium) preserves the development source and release documentation. Its historical hosted code and release notes can differ from the current site.
 
 ## Roadmap and quality bar
 
-The next priority is a real evaluation suite: citation support judged by researchers, extraction coverage against reference documents, study matching, reproducible statistical fixtures, and user completion of a research workflow. Richer planning, exact-passage retrieval, and domain-specific analysis should be driven by those results. More model calls or more integration logos are not evidence of higher scientific quality.
+The development roadmap calls for evaluation of citation support by researchers, extraction coverage against reference documents, study matching, reproducible statistical fixtures and completion of research workflows by users. Those findings should guide future planning and improvements.
 
 The [Theioptera review](docs/theioptera-review.md) documents the inspected workflow and the specific improvements it informed. It does not claim Evidarium has already outperformed that product.
 
