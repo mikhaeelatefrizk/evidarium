@@ -209,6 +209,22 @@ The development roadmap calls for evaluation of citation support by researchers,
 
 The [Theioptera review](docs/theioptera-review.md) documents the inspected workflow and the specific improvements it informed. It does not claim Evidarium has already outperformed that product.
 
+## Side-by-side workflow check, 16 December 2026
+
+The Theioptera column uses the signed-in observations from 13 October in the linked review. The Evidarium column uses a fresh anonymous review in English and Arabic, with synthetic citations, a scanned PDF and a saved backup. We did not run a second model, transmit user files or obtain independent participant ratings. Product versions, inputs and dates differ.
+
+| Task | Theioptera observation | Evidarium result | Remaining question |
+|---|---|---|---|
+| Start work | The onboarding flow asked about the objective and experience. | A local brief records a comparison, critique or replication goal, scope, conflicting evidence and a next action. | Which flow leads to a usable protocol sooner? |
+| Request a quotation without access to the paper | The assistant reported its limited source access and declined to invent quotations. | The discussion requires an abstract. Supplying a fabricated quotation failed the check. The exact substring passed and saving required a human assessment. | Neither outcome establishes that the interpretation is correct. |
+| Inspect a source | A paper map distinguished several types of links. | A reviewer can trace per-index matches, corrections, search failures and citation links. Experimental scanned text requires manual correction. | Compare citation accuracy against a hand-checked set of papers. |
+| Review a decision | The observed workspace offered submission and completion controls. | Two test reviewers disagreed on an included report and the owner resolved it with a location and rationale in a local rehearsal. | Test a complete round with independent invited researchers. |
+| Resume work | A project could be reopened through the dashboard. | The guest review and separate research brief reopened in fresh browser profiles. | Measure whether researchers remember to save separate files. |
+
+### Reproducible follow-up
+
+Use identical public papers, questions and languages, independent reviewers and counterbalanced product order. Define a correct result before testing. Record task completion, elapsed time, wrong turns, unsupported quotations, missing sources and ease on a 1–7 scale. Score factual accuracy separately from speed. Keep all attempts, including failures and withdrawals. Report sample sizes, medians, ranges and disagreements by language and task. The optional Evidarium timer measures self-reported completion and includes returning to the timer. It provides no independent evidence until volunteers participate.
+
 ## License and attribution
 
 Original Evidarium application code is MIT licensed. Dependencies, model weights, datasets, and papers keep their own terms. `metafor` is GPL-2-or-later and invoked as an independently installed R program; this repository does not relicense it. See [third-party notices](THIRD_PARTY_NOTICES.md). Upstream starter license notices are retained. No original article text, user research, credentials, or model weights are bundled with the release.
