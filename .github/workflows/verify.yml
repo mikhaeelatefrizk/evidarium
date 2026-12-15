@@ -6,6 +6,28 @@ on:
 permissions:
   contents: read
 jobs:
+  scope:
+    runs-on: ubuntu-latest
+    outputs:
+      browser_only: ${{ steps.scope.outputs.browser_only }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Identify isolated public browser tests
+        id: scope
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          # The hosted browser suite uses no local scientific engines.
+          # Keep engine checks for all application, mixed or unknown changes.
+          if git cat-file -e "$BASE^{commit}" 2>/dev/null &&
+             git diff --name-only "$BASE" HEAD -- tests/public_screening/ | grep . &&
+             git diff --quiet "$BASE" HEAD -- . ':!tests/public_screening/' ':!README.md' \
+               ':!.github/workflows/public-screening.yml' ':!.github/workflows/verify.yml'; then
+            echo "browser_only=true" >> "$GITHUB_OUTPUT"
+          fi
   runtime:
     strategy:
       fail-fast: false
@@ -65,6 +87,8 @@ jobs:
       - name: Test the real installer and HTTP application
         run: python scripts/verify-install.py
   scientific-engines:
+    needs: scope
+    if: needs.scope.outputs.browser_only != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

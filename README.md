@@ -12,6 +12,8 @@
 
 The general research workspace remains closed. Hosted AI is disabled. Researchers make the screening decisions and remain responsible for checking the underlying evidence.
 
+[Run the public screening tests](tests/public_screening/README.md) to check imports, saved decisions, backup recovery and the five-paper example in both languages. The tests open the hosted pages in temporary browser profiles and use invented data for personal reviews.
+
 ## About this repository
 
 This repository documents the broader **0.8 development release**, including its standalone local edition. The release history, technical details and verification results below describe that development work. They do not establish which features are available on the public site today or validate scientific conclusions. See the [release details](docs/release-0.8.md) and [historical Phase 1 scope](docs/phase-1-product.md).
