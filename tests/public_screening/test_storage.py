@@ -65,12 +65,16 @@ def test_stale_tab_cannot_replace_a_newer_decision(page, lang):
     expect(page.locator(".solo")).to_have_attribute("data-mode", "local")
     upload(page, [{"title": "Timetable comparison"}])
     button(page, label("Import references", "استيراد المراجع")).click()
-    # Wait for the IndexedDB commit and import focus change before typing.
+    # Imports can move focus to the new reference on the next frame. Click the
+    # question as a reader would before entering text with the keyboard.
     expect(page.locator(".solo-paper h2")).to_have_text("Timetable comparison")
     expect(page.locator("#solo-file")).to_be_enabled()
-    page.locator("#solo-question").fill("Which routes?")
+    question = page.locator("#solo-question")
+    question.click()
+    expect(question).to_be_focused()
+    question.fill("Which routes?")
     page.locator("#solo-criteria").fill("Compare timetables.")
-    expect(page.locator("#solo-question")).to_have_value("Which routes?")
+    expect(question).to_have_value("Which routes?")
     expect(page.locator("#solo-criteria")).to_have_value("Compare timetables.")
     button(page, label("Save criteria", "حفظ المعايير")).click()
     expect(page.locator("#solo-reason")).to_be_enabled()
