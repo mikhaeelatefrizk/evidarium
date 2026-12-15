@@ -1,5 +1,7 @@
 """Guest decisions and the optional example answer must remain independent."""
 
+import json
+
 from playwright.sync_api import expect
 
 from support import button, check_layout, download, open_review
@@ -69,7 +71,8 @@ def test_five_paper_review_and_exports(page, lang):
     expect(page.locator(".polaris-detail h2")).to_have_text(label("Queue cleared", "القائمة فارغة"))
     check_layout(page)
 
-    final = download(page, review, "evidarium-paper-screening.json")["papers"]
+    ledger = download(page, review, "evidarium-paper-screening.json")
+    final = ledger["papers"]
     assert [p["reference"] for p in final] == [p["reference"] for p in papers]
     vote = final[0]["reviewer"]
     assert (vote["decision"], vote["reason"]) == ("exclude", revised)
@@ -89,6 +92,33 @@ def test_five_paper_review_and_exports(page, lang):
     assert all("reviewer" not in r and "reference" not in r for r in csl)
     open_example(page, lang)
     expect(button(page, label("Save on this device", "حفظ على هذا الجهاز"))).to_be_visible()
+
+    # Reopening is a separate, explicit step. A reference list cannot replace a review.
+    page.locator(".example-file summary").click()
+    field = page.locator("#example-review-file")
+
+    def choose(data):
+        field.set_input_files({
+            "name": "review.json",
+            "mimeType": "application/json",
+            "buffer": json.dumps(data, ensure_ascii=False).encode("utf-8"),
+        })
+
+    choose(csl)
+    expect(page.locator(".example-file [role=alert]")).to_be_visible()
+    expect(page.locator(".example-preview")).to_have_count(0)
+    choose(ledger)
+    preview = page.locator(".example-preview")
+    button(preview, label("Cancel", "إلغاء")).click()
+    expect(progress).to_have_attribute("value", "0")
+    choose(ledger)
+    button(preview, label("Open in this tab", "فتح في هذه الصفحة")).click()
+    expect(page.locator("#example-restored")).to_be_focused()
+    expect(progress).to_have_attribute("value", "5")
+    page.locator(".example-history summary").click()
+    expect(page.locator(".example-history li p")).to_have_text([first, revised])
+    assert download(page, review, "evidarium-paper-screening.json")["papers"] == final
+    check_layout(page)
 
 
 def test_saved_example_requires_explicit_resume(page, lang):
