@@ -1,0 +1,44 @@
+name: Public screening
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - tests/public_screening/**
+      - .github/workflows/public-screening.yml
+      - README.md
+  push:
+    branches: [main]
+    paths:
+      - tests/public_screening/**
+      - .github/workflows/public-screening.yml
+      - README.md
+
+permissions:
+  contents: read
+
+concurrency:
+  group: public-screening-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  browser:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install only the browser test dependencies
+        run: |
+          python -m pip install -r tests/public_screening/requirements.txt
+          python -m playwright install --with-deps ${{ matrix.engine }}
+      - name: Exercise both languages on the public site
+        run: python -m pytest tests/public_screening -v --tb=short -k ${{ matrix.engine }}
