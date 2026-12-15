@@ -61,6 +61,9 @@ def download(page, control, filename):
     with page.expect_download() as event:
         control.click()
     item = event.value
-    assert item.suggested_filename == filename
-    assert item.failure() is None
-    return json.loads(item.path().read_text(encoding="utf-8"))
+    try:
+        assert item.suggested_filename == filename
+        assert item.failure() is None
+        return json.loads(item.path().read_text(encoding="utf-8"))
+    finally:
+        item.delete()

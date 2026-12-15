@@ -47,6 +47,8 @@ def test_stale_tab_cannot_replace_a_newer_decision(page, lang):
         return ar if lang == "ar" else en
 
     def export(tab):
+        # The user selects the relevant tab before initiating a download.
+        tab.bring_to_front()
         return download(
             tab,
             button(tab, label("Download backup", "تنزيل نسخة احتياطية")),

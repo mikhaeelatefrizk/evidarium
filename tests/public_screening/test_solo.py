@@ -98,10 +98,14 @@ def test_screen_revise_and_recover(page, lang, new_page):
     switch(page, lang)
     save_rules.click()
 
+    # The picker exists before the asynchronous local save has completed.
+    # Wait for the decision form itself before changing the selected paper.
+    reason = page.locator("#solo-reason")
+    expect(reason).to_be_enabled()
+    expect(page.locator(".solo")).to_have_attribute("data-mode", "local")
     picker = page.locator("#solo-picker")
     picker.select_option("1")
     expect(page.locator(".solo-paper h2")).to_have_text(TITLES[0])
-    reason = page.locator("#solo-reason")
     save = button(page, label("Save decision", "حفظ القرار"))
     page.get_by_role("radio", name=label("Include", "إدراج"), exact=True).check()
     reason.fill("  ")

@@ -90,7 +90,14 @@ def guest(browser, lang):
     try:
         yield ctx.new_page()
     finally:
-        ctx.close()
+        try:
+            # Keep the guest guard active until every page has closed, then
+            # drain outstanding handlers before releasing the network context.
+            for tab in ctx.pages:
+                tab.close()
+            ctx.unroute_all(behavior="wait")
+        finally:
+            ctx.close()
         assert not failures, failures
 
 
