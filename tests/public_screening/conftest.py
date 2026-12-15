@@ -32,6 +32,13 @@ def allowed_read(request):
         return False
     if url.path == "/favicon.svg" and not url.query:
         return request.resource_type == "image"
+    # Only these two shared assets use a cache revision. Reject all other
+    # query strings on static resources, including extra or duplicate fields.
+    if url.query == "v=20261215" and (url.path, request.resource_type) in {
+        ("/folio/frame.css", "stylesheet"),
+        ("/folio/nav.js", "script"),
+    }:
+        return True
     if url.path in ROUTES:
         return request.resource_type == "document" and parse_qs(
             url.query, keep_blank_values=True

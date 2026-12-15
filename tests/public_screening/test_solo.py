@@ -1,5 +1,7 @@
 """Follow a review from the first preview through recovery in a fresh browser."""
 
+import csv
+import io
 from copy import deepcopy
 from datetime import datetime
 
@@ -142,6 +144,35 @@ def test_screen_revise_and_recover(page, lang, new_page):
     save.click()
     progress(page, 2, 3)
     expect(page.locator(".solo-paper h2")).to_have_text(TITLES[2])
+
+    # Search intersects the decision filter, but the download always covers
+    # every reference and the most recent saved revision for each.
+    search = page.locator("#solo-search")
+    search.fill("٢٠٢٤ qa-rail")
+    expect(picker).to_have_count(0)
+    filters.select_option("all")
+    expect(picker.locator("option")).to_have_count(1)
+    expect(page.locator(".solo-paper h2")).to_have_text(TITLES[0])
+    with page.expect_download() as event:
+        button(page, label("Decisions CSV", "القرارات CSV")).click()
+    item = event.value
+    try:
+        assert item.suggested_filename == "evidarium-decisions.csv"
+        assert item.failure() is None
+        raw = item.path().read_bytes()
+        assert raw.startswith(b"\xef\xbb\xbf")
+        rows = list(csv.DictReader(io.StringIO(raw.decode("utf-8-sig"), newline="")))
+        assert [r["Title"] for r in rows] == TITLES
+        assert [r["Decision"] for r in rows] == ["uncertain", "exclude", "unreviewed"]
+        assert [r["Reason"] for r in rows] == [REVISED, SECOND, ""]
+        assert rows[0]["Revision"] == "2"
+    finally:
+        item.delete()
+    search.fill("المساء")
+    expect(page.locator(".solo-paper h2")).to_have_text(TITLES[2])
+    button(page, label("Clear filters", "مسح عوامل التصفية")).click()
+    expect(search).to_be_focused()
+    expect(picker.locator("option")).to_have_count(3)
 
     # A returning guest must choose to resume before any saved content appears.
     open_review(page, lang, "solo")
