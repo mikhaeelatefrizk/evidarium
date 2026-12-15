@@ -6,9 +6,12 @@
 
 ## What you can do on the [public site](https://evidarium.mikhaeelatef.chatgpt.site/)
 
-- **Screen your own references.** Import a RIS or CSL JSON file with up to 200 references and a maximum size of 1 MiB. Screening runs on your device. The browser saves your work locally when storage is available. Download a backup before clearing browser data or switching devices. Restore that backup to continue your review. You can also export your decisions or download references in CSL JSON.
+- **Screen your own references.** Build an individual review of up to 1,000 references. Import RIS or CSL JSON in batches of up to 200 references and 1 MiB per file. Screening runs on your device. Choose **Save on this device** to keep a local copy when browser storage is available. Download a backup before clearing browser data or switching devices. Restore the backup to recover your decisions and evidence notes. You can also export your decisions or download references in CSL JSON.
+- **Search multiple sources.** Review coverage and failures for each index, including Iranian and Russian journals. Retry individual sources and download the search log. Coverage varies by index, language and journal.
+- **[Research through Tor](https://evidarium.mikhaeelatef.chatgpt.site/screening/solo?lang=en#tor-research).** Save a scriptless search plan for Tor Browser. A separate optional Python tool checks an existing local Tor connection before requesting public HTTPS metadata from Europe PMC, Crossref journal articles and DataCite. Inspect the source and instructions before use. Onion search links require manual review. The plan and results can reveal your interests.
+- **Review evidence.** Compare local PDF text with the original. Experimental scan recognition attempts simple printed Latin characters and digits. Correct drafts yourself and transcribe other scripts manually. The research brief can check a pasted quotation against an abstract. Sharing a public abstract with ChatGPT is optional and manual. Save the brief and PDF notes separately.
 - **[Try the five-paper example](https://evidarium.mikhaeelatef.chatgpt.site/screening/public-papers?lang=en).** Compare your reasoning with illustrative decisions. The archived video shows three papers from an earlier team demonstration.
-- **[Request team access](https://evidarium.mikhaeelatef.chatgpt.site/?lang=en#guided-pilot).** The free pilot gives approved teams one private project with up to 200 references. Two reviewers use separate, verified Evidarium accounts. They screen independently, resolve disagreements and export their decision history. Send only the access request by email. Leave out research files and private information. Approval is separate from email verification.
+- **[Request team access](https://evidarium.mikhaeelatef.chatgpt.site/?lang=en#guided-pilot).** The free pilot gives approved teams one private project with up to 200 references. An approved owner may invite a verified colleague using a single-use link bound to their email. Two reviewers screen titles and abstracts independently. For included reports, they consult their own copies, record full-text decisions and locations, resolve disagreements and export the decision history. Send only the access request by email. Leave out research files and private information. Approval is separate from email verification.
 
 The general research workspace remains closed. Hosted AI is disabled. Researchers make the screening decisions and remain responsible for checking the underlying evidence.
 
@@ -174,7 +177,7 @@ The worker test is skipped without an explicitly provided Python environment. Th
 
 ## Explicit limits of the development release
 
-These figures describe the broader workspace in this repository. Public individual screening accepts a RIS or CSL JSON file up to 1 MiB with up to 200 references. The separate team pilot allows up to 200 references in one approved project.
+These figures describe the broader workspace in this repository. On the public site, each individual review holds up to 1,000 references. Each RIS or CSL JSON import accepts up to 200 references and 1 MiB. The separate team pilot allows up to 200 references in one approved project.
 
 - Bibliography import: 1 MiB / 200 records; RIS and the documented CSL JSON subset. Manuscripts: 20 per project, 200,000 characters each, latest 50 saved revisions. Basic numbered bibliography only; not journal-specific formatting.
 
@@ -205,6 +208,22 @@ The [public site](https://evidarium.mikhaeelatef.chatgpt.site/) provides screeni
 The development roadmap calls for evaluation of citation support by researchers, extraction coverage against reference documents, study matching, reproducible statistical fixtures and completion of research workflows by users. Those findings should guide future planning and improvements.
 
 The [Theioptera review](docs/theioptera-review.md) documents the inspected workflow and the specific improvements it informed. It does not claim Evidarium has already outperformed that product.
+
+## Side-by-side workflow check, 16 December 2026
+
+The Theioptera column uses the signed-in observations from 13 October in the linked review. The Evidarium column uses a fresh anonymous review in English and Arabic, with synthetic citations, a scanned PDF and a saved backup. We did not run a second model, transmit user files or obtain independent participant ratings. Product versions, inputs and dates differ.
+
+| Task | Theioptera observation | Evidarium result | Remaining question |
+|---|---|---|---|
+| Start work | The onboarding flow asked about the objective and experience. | A local brief records a comparison, critique or replication goal, scope, conflicting evidence and a next action. | Which flow leads to a usable protocol sooner? |
+| Request a quotation without access to the paper | The assistant reported its limited source access and declined to invent quotations. | The discussion requires an abstract. Supplying a fabricated quotation failed the check. The exact substring passed and saving required a human assessment. | Neither outcome establishes that the interpretation is correct. |
+| Inspect a source | A paper map distinguished several types of links. | A reviewer can trace per-index matches, corrections, search failures and citation links. Experimental scanned text requires manual correction. | Compare citation accuracy against a hand-checked set of papers. |
+| Review a decision | The observed workspace offered submission and completion controls. | Two test reviewers disagreed on an included report and the owner resolved it with a location and rationale in a local rehearsal. | Test a complete round with independent invited researchers. |
+| Resume work | A project could be reopened through the dashboard. | The guest review and separate research brief reopened in fresh browser profiles. | Measure whether researchers remember to save separate files. |
+
+### Reproducible follow-up
+
+Use identical public papers, questions and languages, independent reviewers and counterbalanced product order. Define a correct result before testing. Record task completion, elapsed time, wrong turns, unsupported quotations, missing sources and ease on a 1–7 scale. Score factual accuracy separately from speed. Keep all attempts, including failures and withdrawals. Report sample sizes, medians, ranges and disagreements by language and task. The optional Evidarium timer measures self-reported completion and includes returning to the timer. It provides no independent evidence until volunteers participate.
 
 ## License and attribution
 
