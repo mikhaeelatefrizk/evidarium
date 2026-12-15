@@ -28,3 +28,19 @@ The paper test used a published paper and a generic evaluation question. It adde
 ## Not established by this review
 
 No hidden backend, paid-only feature, institution-scale workload, complete onboarding submission, overnight automation, actual file ingestion, scientific computation, microphone capture, or populated research graph was tested. Source matching and scientific correctness were not benchmarked. Theioptera's vendor statements are not evidence that every described behavior passed verification. Evidarium also needs real user trials and domain-specific evaluation before any superiority or breakthrough claim is defensible.
+
+## Side-by-side workflow check, 16 December 2026
+
+The Theioptera column uses the signed-in observations from 13 October above. The Evidarium column uses a fresh anonymous review in English and Arabic, with synthetic citations, a scanned PDF and a saved backup. We did not run a second model, transmit user files or obtain independent participant ratings. Product versions, inputs and dates differ.
+
+| Task | Theioptera observation | Evidarium result | Remaining question |
+|---|---|---|---|
+| Start work | The onboarding flow asked about the objective and experience. | A local brief records a comparison, critique or replication goal, scope, conflicting evidence and a next action. | Which flow leads to a usable protocol sooner? |
+| Request a quotation without access to the paper | The assistant reported its limited source access and declined to invent quotations. | The discussion requires an abstract. Supplying a fabricated quotation failed the check. The exact substring passed and saving required a human assessment. | Neither outcome establishes that the interpretation is correct. |
+| Inspect a source | A paper map distinguished several types of links. | A reviewer can trace per-index matches, corrections, search failures and citation links. Experimental scanned text requires manual correction. | Compare citation accuracy against a hand-checked set of papers. |
+| Review a decision | The observed workspace offered submission and completion controls. | Two test reviewers disagreed on an included report and the owner resolved it with a location and rationale in a local rehearsal. | Test a complete round with independent invited researchers. |
+| Resume work | A project could be reopened through the dashboard. | The guest review and separate research brief reopened in fresh browser profiles. | Measure whether researchers remember to save separate files. |
+
+### Reproducible follow-up
+
+Use identical public papers, questions and languages, independent reviewers and counterbalanced product order. Define a correct result before testing. Record task completion, elapsed time, wrong turns, unsupported quotations, missing sources and ease on a 1–7 scale. Score factual accuracy separately from speed. Keep all attempts, including failures and withdrawals. Report sample sizes, medians, ranges and disagreements by language and task. The optional Evidarium timer measures self-reported completion and includes returning to the timer. It provides no independent evidence until volunteers participate.

@@ -45,22 +45,23 @@ def test_file_size_and_malformed_input(page, lang):
 
 def test_record_limit_per_file_and_across_imports(page, lang):
     open_review(page, lang, "solo")
-    records = [{"title": f"Station {n}"} for n in range(1, 202)]
-    _rejected(page, lang, records)
+    records = [{"title": f"Station {n}"} for n in range(1, 1002)]
+    _rejected(page, lang, records[:201])
     expect(page.locator(".solo-desk")).to_have_count(0)
 
-    upload(page, records[:200])
     confirm = button(page, "استيراد المراجع" if lang == "ar" else "Import references")
-    confirm.click()
-    expect(page.locator("#solo-picker option")).to_have_count(200)
+    for start in range(0, 1000, 200):
+        upload(page, records[start : start + 200])
+        confirm.click()
+        expect(page.locator(".solo-desk progress")).to_have_attribute("max", str(start + 200))
     original = _backup(page, lang)
-    assert [r["title"] for r in original["records"]] == [r["title"] for r in records[:200]]
+    assert [r["title"] for r in original["records"]] == [r["title"] for r in records[:1000]]
 
-    upload(page, records[200:])
+    upload(page, records[1000:])
     alert = page.get_by_role("alert")
     expect(alert).to_be_visible()
     expect(alert).to_contain_text(
-        "سيتجاوز العدد ٢٠٠ مرجع" if lang == "ar" else "exceed 200 references"
+        "سيتجاوز العدد ١٠٠٠ مرجع" if lang == "ar" else "exceed 1,000 references"
     )
     expect(confirm).to_be_disabled()
     check_layout(page)
