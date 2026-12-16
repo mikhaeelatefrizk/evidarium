@@ -4,6 +4,41 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'companion'))
 from evidarium_agent.tools import run_tool,extract
 from evidarium_agent.agent import sse_events
 class ScienceTests(unittest.TestCase):
+    def test_decimal_statistics_and_provenance(self):
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d)/'data.csv'
+            def stats(tokens):
+                p.write_text('x\n'+'\n'.join(tokens)+'\n',encoding='utf8')
+                r=run_tool('describe_csv',{},str(p))
+                self.assertEqual(r['provenance']['calculation_version'],'decimal-summary-v1')
+                return r['result']['columns']['x']
+            self.assertEqual(stats(['1e16','1','-1e16'])['mean'],1/3)
+            self.assertEqual(stats(['1e16','10000000000000002'])['sd'],2**.5)
+            self.assertEqual(stats(['1e14','100000000000000.02','100000000000000.04'])['sd'],.02)
+            self.assertEqual(stats(['1e-190','2e-190','3e-190'])['sd'],1e-190)
+            self.assertEqual(stats(['1e190','2e190','3e190'])['sd'],1e190)
+            # NIST StRD NumAcc4 in a different order.
+            self.assertEqual(stats(['10000000.1']*500+['10000000.2']+['10000000.3']*500)['sd'],.1)
+            for token in ['1e-400','1e400','-2e-600','1.'+'0'*1400+'1']:
+                with self.assertRaises(ValueError):stats(['1',token])
+            self.assertIsNone(stats(['.1','ignored'])['sd'])
+            self.assertEqual(stats(['nan','-inf','0e-300'])['finite_numeric'],1)
+            self.assertNotIn('mean',stats(['ignored','nan']))
+    def test_csv_shape_and_decimal_classification(self):
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d)/'data.csv'
+            for text in ['x,y\n1\n','x,y\n1,2,3\n','x,x\n1,2\n',' ,y\n1,2\n']:
+                p.write_text(text,encoding='utf8')
+                with self.subTest(text=text),self.assertRaises(ValueError):
+                    run_tool('describe_csv',{},str(p))
+            p.write_text('x,label\n  ,space\n"",empty\n -,sign\nbad,word\n1e+,invalid\nNaN,nan\nInf,inf\n+.15e1,first\n-1.5E+0,second\n',encoding='utf8')
+            out=run_tool('describe_csv',{},str(p))['result']['columns']['x']
+            self.assertEqual((out['rows'],out['missing_or_empty'],out['non_numeric_nonempty'],out['finite_numeric']),(9,2,5,2))
+            self.assertEqual((out['min'],out['max'],out['mean'],out['median']),(-1.5,1.5,0,0))
+            for token in ['1e'+'9'*100,'1e-'+'9'*100,'1e309','-1e-324']:
+                p.write_text('x\n'+token+'\n',encoding='utf8')
+                with self.subTest(value=token),self.assertRaises(ValueError):
+                    run_tool('describe_csv',{},str(p))
     def test_descriptive_csv_matches_hand_computed_result_and_hash(self):
         with tempfile.TemporaryDirectory() as d:
             p=Path(d)/'data.csv';p.write_text('x,y\n1,2\n2,\n3,hello\n')
