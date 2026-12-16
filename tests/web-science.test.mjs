@@ -34,3 +34,37 @@ test('website text extraction preserves text and markup, and rejects unsupported
  assert.throws(()=>runWebScience('web_extract_text',{},bytes,'paper.pdf'),/PDF/);
  assert.throws(()=>runWebScience('web_extract_text',{},new TextEncoder().encode('x'.repeat(200001)),'long.txt'),/200,000/);
 });
+test('NIST StRD NumAcc4 mean and sample SD survive input order changes',()=>{
+ // https://itl.nist.gov/div898/strd/univ/addinfo/numacc4.html
+ const tokens=['10000000.2',...Array(500).fill(['10000000.1','10000000.3']).flat()];
+ for(const order of [tokens,tokens.toReversed(),tokens.toSorted()]){
+  const bytes=new TextEncoder().encode('y\r\n'+order.join('\r\n'));
+  const {y}=runWebScience('web_describe_csv',{},bytes,'benchmark.csv').columns;
+  assert.equal(y.rows,1001);assert.equal(y.mean,10000000.2);assert.equal(y.sd,.1);assert.equal(y.median,10000000.2);
+ }
+});
+test('CSV decimal moments preserve cancellation, narrow spreads, tiny scales and sample denominators',()=>{
+ const stats=(...ys)=>describeCsv(parseCsv('y\n'+ys.join('\n'))).columns.y;
+ assert.equal(stats('1e16','1','-1e16').mean,1/3);
+ assert.equal(stats('1e16','10000000000000002','10000000000000004').sd,2);
+ assert.equal(stats('1e16','10000000000000002').sd,Math.SQRT2);
+ assert.equal(stats('1e14','100000000000000.02','100000000000000.04').sd,.02);
+ assert.equal(stats('1e-190','2e-190','3e-190').sd,1e-190);
+ assert.equal(stats('1e190','2e190','3e190').sd,1e190);
+ assert.equal(stats('1e16','-9999999999999999').median,.5);
+ assert.equal(stats('+.05','+5.e-2','5E-2').sd,0);
+ assert.equal(stats('0','1','2','3').median,1.5);
+ assert.equal(stats('1').sd,null);
+ assert.equal(stats('missing').mean,null);
+ assert.equal(stats('0e999999999','-0').sd,0);
+ for(const s of ['1e-400','-1e-400','1e400']){
+  assert.equal(numberValue(s),null);
+  assert.throws(()=>stats('1',s),/numeric range/);
+ }
+ assert.throws(()=>stats('1','1.'+'0'.repeat(1500)+'1'),/numeric range/);
+ assert.throws(()=>stats('0','0','5e-324'),/numeric range/);
+});
+test('a nonzero effect cannot round to zero on the CSV meta-analysis path',()=>{
+ const bytes=new TextEncoder().encode('y,v\n1e-400,.1\n2,.1\n3,.2');
+ assert.throws(()=>runWebScience('web_meta_analysis',{effect:'y',variance:'v'},bytes,'input.csv'),/finite numbers/);
+});

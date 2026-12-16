@@ -113,6 +113,8 @@ Default data lives in `~/.evidarium`. See [configuration and backup](docs/local-
 
 ## Scientific engines in the development release
 
+**Native engine 0.4.1** corrects CSV averages and sample standard deviations when values are very large, very small or nearly equal. It checks all three input orders for the [NIST NumAcc4 benchmark](https://itl.nist.gov/div898/strd/univ/certvalues/numacc4.html) in its test suite. Decimal inputs outside the supported numeric range now prompt rescaling. Completed results retain their original version. Recreate any pending native analysis prepared with 0.4.0 and review its inputs before approval.
+
 All adapters call actual packages or runtimes. Missing dependencies produce errors, not simulated research results. Several adapters now have bounded execution and reference checks, listed in the release record. **None has broad independent scientific validation.** Research interpretation still requires qualified review.
 
 | Engine | Actual operation | Status and constraints |
