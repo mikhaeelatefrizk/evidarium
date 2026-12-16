@@ -113,6 +113,10 @@ Default data lives in `~/.evidarium`. See [configuration and backup](docs/local-
 
 ## Scientific engines in the development release
 
+**Native engine 0.4.1** corrects CSV averages and sample standard deviations when values are very large, very small or nearly equal. It checks all three input orders for the [NIST NumAcc4 benchmark](https://itl.nist.gov/div898/strd/univ/certvalues/numacc4.html) in its test suite. Decimal inputs outside the supported numeric range now prompt rescaling. Completed results retain their original version. Recreate any pending native analysis prepared with 0.4.0 and review its inputs before approval.
+
+The separate Python companion records `decimal-summary-v1` in the provenance of new CSV summaries. Both implementations bound the length of numeric input to keep arithmetic manageable. Use at most 1,100 characters per decimal field and rescale values that cannot be represented in the exported result.
+
 All adapters call actual packages or runtimes. Missing dependencies produce errors, not simulated research results. Several adapters now have bounded execution and reference checks, listed in the release record. **None has broad independent scientific validation.** Research interpretation still requires qualified review.
 
 | Engine | Actual operation | Status and constraints |
@@ -120,7 +124,7 @@ All adapters call actual packages or runtimes. Missing dependencies produce erro
 | Development website PDF/text | unpdf 1.8.1 / PDF.js; UTF-8 decoding | Bounded text extraction. No OCR or layout interpretation. |
 | Development website CSV/meta-analysis | Evidarium JavaScript + jStat 1.9.6 | Descriptive statistics and intercept-only REML/Knapp–Hartung; 20 R/metafor reference cases. |
 | Base extraction | pypdf, python-docx, openpyxl, UTF-8 text readers | Text, CSV, DOCX and XLSX execution tested; format-specific coverage reported. No default OCR or image interpretation. |
-| Descriptive CSV analysis | NumPy finite-number summaries | Tested against a hand-computed reference and through the real worker protocol. |
+| Descriptive CSV analysis | Python Decimal and statistics | Tested against hand calculations, the NIST NumAcc4 example and the worker protocol. |
 | Docling | Structured document conversion through `DocumentConverter` | DOCX prose/table fixture passed; OCR and complex PDFs remain unverified. Additional models/resources may download. |
 | metafor | R random-effects REML meta-analysis, Knapp–Hartung inference | Published 13-study reference and independent numerical calculation agree. Requires sampling variances and explicit independence confirmation. |
 | ASReview | Learning from included/excluded labels, ranking remaining records | Real 3,453-record dataset processed; approval workflow checked. Preserves decisions; does not certify recall. |

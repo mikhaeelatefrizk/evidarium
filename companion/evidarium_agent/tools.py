@@ -82,11 +82,40 @@ def run_tool(kind,args,path=None,project=None):
     if kind=='extract':out=extract(path,args)
     elif kind=='describe_csv':
         names,rows=read_csv(path);columns={}
-        import numpy as np
+        from statistics import mean,median,stdev
+        from decimal import Decimal,InvalidOperation,localcontext
+        def represent(value):
+            x=float(value)
+            if not math.isfinite(x) or x==0 and value:
+                raise ValueError('The numeric range exceeds reliable floating-point arithmetic. Rescale the data.')
+            return x
+        def observation(raw):
+            try:
+                float(raw)  # Retain the existing grammar for numeric-looking fields.
+            except (TypeError,ValueError):
+                return None
+            if len(raw)>1100:
+                raise ValueError('Numeric CSV fields may contain up to 1,100 characters. Rescale the data.')
+            try:
+                value=Decimal(raw)
+            except InvalidOperation as exc:
+                raise ValueError('The numeric range exceeds supported decimal precision.') from exc
+            if not value.is_finite():return None
+            represent(value)
+            return value if value else Decimal(0)
+        prov['calculation_version']='decimal-summary-v1'
         for name in names:
-            vals=[numeric(r.get(name)) for r in rows];nums=[n for n in vals if n is not None];missing=sum(not str(r.get(name,'')).strip() for r in rows)
+            vals=[observation(r[name].strip()) for r in rows]
+            nums=[n for n in vals if n is not None]
+            missing=sum(not r[name].strip() for r in rows)
             columns[name]={'rows':len(rows),'missing_or_empty':missing,'finite_numeric':len(nums),'non_numeric_nonempty':len(rows)-len(nums)-missing}
-            if nums:columns[name].update(mean=float(np.mean(nums)),median=float(np.median(nums)),min=min(nums),max=max(nums),sd=float(np.std(nums,ddof=1)) if len(nums)>1 else None)
+            if nums:
+                with localcontext() as ctx:
+                    ctx.prec=50
+                    lo,hi=min(nums),max(nums)
+                    if not math.isfinite(float(hi)-float(lo)):
+                        raise ValueError('The numeric range exceeds reliable floating-point arithmetic. Rescale the data.')
+                    columns[name].update(mean=represent(mean(nums)),median=represent(median(nums)),min=represent(lo),max=represent(hi),sd=represent(stdev(nums)) if len(nums)>1 else None)
         out={'row_count':len(rows),'columns':columns,'note':'Descriptive statistics only. Numeric-looking identifiers may be meaningless to average.'}
     elif kind=='meta_analysis':
         if not shutil.which('Rscript'):raise RuntimeError('Rscript is not installed. Install R and the metafor and jsonlite packages.')
