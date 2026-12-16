@@ -1,45 +1,39 @@
 # Security and privacy
 
-This early release has not undergone an independent penetration test or institutional compliance assessment. Do not infer certification from automated unit tests.
+[Report a vulnerability privately on GitHub](https://github.com/mikhaeelatefrizk/evidarium/security/advisories/new). Keep security details out of public issues, discussions and pull requests.
+
+Evidarium has no independent security certification. Automated checks and rehearsals with fictional records cannot establish institutional compliance, scientific validity or suitability for sensitive research. Keep identifiable patient data, confidential manuscripts and restricted records out of the hosted service.
 
 ## Hosted edition
 
-ChatGPT identity is obtained by the server through the Sites identity integration. Project owners are assigned server-side. All child-record operations recheck parent ownership. Unknown/inaccessible records return not found. Cross-origin writes are rejected. SQL values are bound parameters, not interpolated user input.
+Individual screening runs in your browser without sign-in. Saving on this device is optional. Clearing browser data can erase saved work. Download a backup first and protect it as you would the original records.
 
-Project metadata is stored in the deployment's D1 database; original files in R2. The app uses no analytics SDK. Hosting operators/platform infrastructure necessarily process hosted data. The application does not claim end-to-end encryption, a zero-retention agreement, an institutional DPA, or operator-inaccessible storage.
+Optional Evidarium accounts use Firebase Authentication with email and password or Google sign-in. The server checks the session and current verified email before granting private access. The ChatGPT identity integration described in the historical development release belongs to an earlier implementation.
 
-Search queries go to the selected public literature provider. Disabling external searches in Project brief blocks both manual and assistant-initiated search endpoints. This does not recall previously sent queries or disable ChatGPT inference in the local app. Do not include confidential details in an external query unless you intend to disclose them.
+Verified registration can add your email and selected project to the site owner's private list. Feedback and permission to reply are optional. You can remove your listing while keeping your account. The service retains codes to remember that choice.
+
+Private team screening requires separate verified accounts. Project creation requires approval. An approved owner can invite a reviewer using a single-use link tied to the invited address. Keep the link private. The project owner can see reviewer details and export the review history. Removing access preserves prior contributions. Reviewers consult their own copies of full reports.
+
+Hosting and identity providers process service data. Evidarium makes no claim of end-to-end encryption or zero retention.
 
 ## Local edition
 
-Research records and originals remain in the selected local data directory. When you chat, selected project text and history are sent to OpenAI. Optional specialist tools may contact their configured local model servers or download resources as documented. “Local storage” does not mean “no data ever leaves the machine.” Provider retention and account controls remain applicable; `store:false` is not a blanket zero-retention guarantee.
-
-The HTTP listener binds only to `127.0.0.1`, validates Host/Origin, and has no cross-origin bridge for the hosted site. It is intended for one trusted OS user. Other programs running with that user's privileges can access that user's data. Disk encryption and OS account access are the user's environment controls.
-
-OpenAI OAuth uses PKCE, a fresh state and nonce, OIDC discovery, signed ID-token verification, issuer/audience/expiry checks, account consistency, and scope validation. Tokens live in the operating-system keyring. Refresh operations are serialized across processes with a file lock and replace rotated credentials atomically at the keyring-record level. No access/refresh token is emitted to the browser, source repository, or logs. Authorization URLs containing a retained ID-token hint are not returned to the UI.
-
-One registration per data directory is supported. Tokens are not transferred in project exports. Disconnect stops future use, attempts renewable-session revocation, and deletes local credentials. If revocation fails, the UI must tell the user to review ChatGPT's connected-app settings.
+The standalone application is designed for one trusted operating-system user. Protect its data directory, credentials and backups. Optional chat can send selected text and history to OpenAI. Other optional tools may download resources or contact configured services. Check the [local setup guide](docs/local-setup.md) before enabling them.
 
 ## Computation
 
-User/model-generated Python and Biomni code is executed only inside the optional constrained Docker workers. Trusted adapters (extraction, CSV, R/metafor, ASReview, PySR, INDRA, PaperQA, OpenScholar) execute installed third-party code with the local process's privileges and are not sandboxed by the container policy. Install only packages/environments you trust. Approval is per task, not a claim that every installed library is safe.
-
-Task parameters are immutable after proposal; approved uploaded inputs are fingerprinted and snapshotted. Results and errors are separate states. Audit records are append-only by application convention, not cryptographically tamper-proof and not protected from the local owner or a database administrator.
+Review inputs and permissions before approving local tasks. Some adapters run with your operating-system privileges. Install only trusted dependencies. Treat audit records as sensitive and potentially modifiable.
 
 ## Render and file boundaries
 
-Model output is rendered with React, never raw model HTML. Stored external source links allow HTTP(S) only. Originals are downloaded as attachments/octet-stream. Upload filenames are not used as storage keys. The app does not extract archives, run document macros, fetch arbitrary submitted URLs, or execute user-supplied code in the hosted Worker. Bounded native analysis runs trusted application code after approval.
-
-File-format parsers may have their own vulnerabilities. Uploaded files are not antivirus-scanned by this code. Browser download safety, OS protection, patched dependencies, and source trust still matter.
+Open files and links only from sources you trust. Keep document readers updated. Evidarium provides no antivirus scanning guarantee. Browser review backups and exported drafts can contain unencrypted research text.
 
 ## Reporting and maintenance
 
-For a public deployment, the owner should configure a private security-reporting channel in the repository before inviting sensitive research use. Do not post credentials, private documents, or an exploitable vulnerability in a public issue. This source does not invent a support address or claim a staffed security team exists.
+Independent reviewers may voluntarily review the public source and documentation using fictional data in their own local environment. This invitation excludes live services and other people's accounts.
 
-Review dependency advisories and optional runtime versions before deployment. When changing authorization, uploads, ownership checks, tool permissions, or worker isolation, run the focused tests and perform appropriate integration testing. Do not replace failed security checks with permissive fallbacks.
+Use the [private reporting form](https://github.com/mikhaeelatefrizk/evidarium/security/advisories/new). Describe the affected feature, version if known, expected behavior, observed behavior and potential impact. Remove personal information, credentials, tokens, invitation links and research content from any supporting material. If you encounter someone else's data, stop and report the observation without copying or sharing the data.
 
 ## Open-access imports and search indexes
 
-Version 0.2 fetches article metadata and XML only from the fixed Europe PMC API origin, with redirects rejected, response/input bounds, strict parsing, and identifier checks. The parser does not resolve external entities. Original XML is stored privately as an attachment. Public article access does not imply unrestricted redistribution.
-
-FTS5 indexes derived research text and therefore have the same confidentiality requirements as the project database. Search and record retrieval authorize the owning project before querying. Deletion/update triggers remove stale index text. Citation reports check reference existence and run-specific access; they are not a fact-checking or prompt-injection defense.
+Literature providers can receive search terms and identifiers, including when a request travels over Tor. Saved plans and search logs can reveal research interests. Protect indexes and exports like the underlying records. Check reuse rights before sharing an article.
