@@ -76,6 +76,36 @@ def import_files(page, lang):
     expect(page.locator(".solo-preview")).to_have_count(0)
 
 
+def test_guided_practice_focus(page, lang):
+    page.set_viewport_size({"width": 390, "height": 690})
+    open_review(page, lang, "solo")
+    page.locator("#guide-on").click()
+    sample = page.locator("#guide-sample")
+    if page.context.browser.browser_type.name == "chromium":
+        sample.click()  # The desktop fixture has no touch input.
+    else:
+        sample.tap()
+
+    # Check before Tab or Playwright can scroll the save action into view.
+    heading = page.locator("#solo-criteria-title")
+    expect(heading).to_be_focused()
+    expect(heading).to_have_attribute("tabindex", "-1")
+    save = page.locator(".solo-protocol button[type=submit]")
+    expect(save).to_be_enabled()
+    expect(save).to_be_in_viewport(ratio=1)
+    page.keyboard.press("Tab")
+    expect(page.locator("#solo-question")).to_be_focused()
+    for field in ("#solo-question", "#solo-criteria"):
+        expect(page.locator(field)).to_be_editable()
+        expect(page.locator(field)).not_to_have_value("")
+    save.click()
+    page.locator("#guide-preview-sample").click()
+    expect(page.locator("#solo-preview ol li")).to_have_count(3)
+    page.locator("#solo-preview button.primary").click()
+    progress(page, 0, 3)
+    check_layout(page)
+
+
 def test_screen_revise_and_recover(page, lang, new_page):
     def label(en, ar):
         return ar if lang == "ar" else en
