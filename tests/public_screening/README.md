@@ -23,6 +23,7 @@ Linux hosts may also need Playwright's system libraries. The workflow uses `pyth
 | Scenario | Evidence |
 | --- | --- |
 | Personal review | Preview and cancel RIS, skip duplicate records within a file and across formats, import CSL JSON, require criteria and reasons, change language with edits in progress, lock criteria after the first decision and inspect filters and history. |
+| Guided practice | At 390 × 690, check that the prefilled plan focuses the criteria heading, keeps Save fully in view and lets Tab reach the editable question before importing three papers. |
 | File limits | Accept exactly 1 MiB of valid UTF-8 JSON and five batches of 200 records. Reject one extra byte, a 201st record in one file, a 1,001st record in the review, malformed RIS and invalid JSON records. Compare the saved review after rejection. |
 | Windows backup recovery | Start with an empty profile. Preview the synthetic Windows export, restore all three decision states and inspect the matched excerpt and both evidence revisions. Reject a corrupted historical excerpt and confirm the recovered backup remains unchanged. |
 | Guided Windows backup recovery | Restore the saved report notes, chapter and bracketed citation. Inspect the actual chapter and supervisor HTML exports, then reject a damaged chapter and verify that every saved field remains intact. |
