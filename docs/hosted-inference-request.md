@@ -1,4 +1,6 @@
-# Hosted ChatGPT plan usage — owner review brief
+# Historical proposal for hosted plan usage
+
+This archived proposal describes an earlier development plan. See the [current hosted service](https://evidarium.mikhaeelatef.chatgpt.site/guide) for free access, current features and limits.
 
 Prepared 14 October 2026; updated 31 October 2026 for release 0.6. **Not submitted; no provider approval has been granted.** This is a concrete product description for the owner to review before requesting access, not evidence that hosted inference works.
 

@@ -23,6 +23,7 @@ def main():
                         if process.poll() is not None or time.monotonic()>deadline:raise RuntimeError('Launcher failed or timed out.\n'+log.read_text(errors='replace')[-6000:])
                         time.sleep(.2)
                 assert boot['local'] is True
+                assert boot['version']==json.loads((ROOT/'package.json').read_text(encoding='utf-8'))['version']
                 with urllib.request.urlopen(origin,timeout=10) as r:html=r.read().decode()
                 asset=re.search(r'src="([^"]+\.js)"',html)
                 assert asset,'Production UI has no JavaScript entry point.'
