@@ -3,13 +3,18 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
+  public-screening:
+    if: github.event.repository.private == false
+    uses: ./.github/workflows/public-screening.yml
   scope:
     runs-on: ubuntu-latest
     outputs:
       browser_only: ${{ steps.scope.outputs.browser_only }}
+      release: ${{ steps.scope.outputs.release }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -20,6 +25,12 @@ jobs:
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
+          # Only a deliberate version bump or a manual run can request publication.
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]] ||
+             { git cat-file -e "$BASE^{commit}" 2>/dev/null &&
+               [[ "$(git show "$BASE:package.json" | jq -re .version)" != "$(jq -re .version package.json)" ]]; }; then
+            echo "release=true" >> "$GITHUB_OUTPUT"
+          fi
           # The hosted browser suite uses no local scientific engines.
           # Keep engine checks for all application, mixed or unknown changes.
           if git cat-file -e "$BASE^{commit}" 2>/dev/null &&
@@ -63,7 +74,7 @@ jobs:
       - name: Required SQLite runtime capability
         run: node scripts/check-runtime.mjs
       - name: HTTP, storage, approval and real worker tests
-        run: node --test tests/workspace.test.mjs tests/research.test.mjs tests/runtime.test.mjs tests/worker.test.mjs tests/live-check.test.mjs tests/web-science.test.mjs tests/web-tasks.test.mjs tests/web-pdf.test.mjs tests/writing.test.mjs tests/review.test.mjs tests/independent-screening.test.mjs tests/workflow-integrity.test.mjs tests/file-association.test.mjs tests/i18n.test.mjs
+        run: node --test tests/*.test.mjs
       - name: Check launcher syntax on Unix
         if: runner.os != 'Windows'
         run: bash -n start.sh
@@ -82,6 +93,16 @@ jobs:
         run: |
           pnpm exec tsc --noEmit
           node scripts/check-ui-language.mjs
+      - name: Check companion labels, runtime version and local-only bindings
+        run: node scripts/check-companion-release.mjs
+      - name: Verify that the public framework build has no production binding
+        if: runner.os == 'Linux'
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          pnpm build
+          node scripts/check-companion-release.mjs --built
+          bash -n scripts/publish-companion.sh
       - name: Build actual local UI
         run: pnpm build:local
       - name: Test the real installer and HTTP application
@@ -124,3 +145,41 @@ jobs:
         run: docker build -f companion/docker/Dockerfile -t evidarium-analysis:0.1.0 companion/docker
       - name: Real Docker execution and boundary checks
         run: python tests/integration/verify-docker.py
+
+  package:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/check-distribution
+
+  publish:
+    if: >-
+      github.repository == 'mikhaeelatefrizk/evidarium' &&
+      github.event.repository.private == false &&
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
+      needs.scope.outputs.release == 'true'
+    needs: [scope, runtime, scientific-engines, public-screening, package]
+    permissions:
+      contents: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    concurrency:
+      group: evidarium-companion-release
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Rebuild and test the exact main commit without a stored artifact
+        uses: ./.github/actions/check-distribution
+      - name: Recheck the live release before publishing
+        run: python3 -B -S tests/public_screening/check_routes.py
+      - name: Publish verified companion downloads for this version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/publish-companion.sh

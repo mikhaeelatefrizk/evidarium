@@ -1,13 +1,16 @@
 # Evidarium
 
+[![Release checks](https://github.com/mikhaeelatefrizk/evidarium/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/mikhaeelatefrizk/evidarium/actions/workflows/verify.yml) · [Latest companion release](https://github.com/mikhaeelatefrizk/evidarium/releases/latest) · [Hosted site checks](https://github.com/mikhaeelatefrizk/evidarium/actions/workflows/public-screening.yml)
+
 **Screen references in English or Arabic.** Review titles and abstracts, record your reasons and export your decisions. Individual screening is free and runs in your browser without sign-in.
 
-[Screen my references](https://evidarium.mikhaeelatef.chatgpt.site/screening/solo?lang=en) · [افرز مراجعي](https://evidarium.mikhaeelatef.chatgpt.site/screening/solo?lang=ar) · [English guide](https://evidarium.mikhaeelatef.chatgpt.site/guide.html) · [الدليل بالعربية](https://evidarium.mikhaeelatef.chatgpt.site/guide-ar.html)
+[Screen my references](https://evidarium.mikhaeelatef.chatgpt.site/screening/solo?lang=en) · [افرز مراجعي](https://evidarium.mikhaeelatef.chatgpt.site/screening/solo?lang=ar) · [English guide](https://evidarium.mikhaeelatef.chatgpt.site/guide) · [الدليل بالعربية](https://evidarium.mikhaeelatef.chatgpt.site/guide-ar)
 
 ## What you can do on the [public site](https://evidarium.mikhaeelatef.chatgpt.site/)
 
 - **Screen your own references.** Build an individual review of up to 1,000 references. Import RIS or CSL JSON in batches of up to 200 references and 1 MiB per file. Screening runs on your device. Choose **Save on this device** to keep a local copy when browser storage is available. Download a backup before clearing browser data or switching devices. Restore the backup to recover your decisions and evidence notes. You can also export your decisions or download references in CSL JSON.
-- **Search multiple sources.** Review coverage and failures for each index, including Iranian and Russian journals. Retry individual sources and download the search log. Coverage varies by index, language and journal.
+- **[Start a guided review](https://evidarium.mikhaeelatef.chatgpt.site/screening/solo?lang=en&guide=masters).** Write a question, choose criteria, search selected databases and review coverage and failures for each index. Retry individual sources and download the search log.
+- **[Search the web and archives](https://evidarium.mikhaeelatef.chatgpt.site/screening/solo?lang=en#web-discovery) · [البحث في الويب والأرشيفات](https://evidarium.mikhaeelatef.chatgpt.site/screening/solo?lang=ar#web-discovery).** Search Internet Archive records in the browser. Explore Marginalia, Mojeek, Wiby and YaCy. SearXNG and the original Stract require a trusted server. Mwmbl opens without sending terms. Record missing results and unavailable sources separately. Check the original before citing a lead.
 - **[Research through Tor](https://evidarium.mikhaeelatef.chatgpt.site/screening/solo?lang=en#tor-research).** Save a scriptless search plan for Tor Browser. A separate optional Python tool checks an existing local Tor connection before requesting public HTTPS metadata from Europe PMC, Crossref journal articles and DataCite. Inspect the source and instructions before use. Onion search links require manual review. The plan and results can reveal your interests.
 - **Review evidence.** Compare local PDF text with the original. Experimental scan recognition attempts simple printed Latin characters and digits. Correct drafts yourself and transcribe other scripts manually. The research brief can check a pasted quotation against an abstract. Sharing a public abstract with ChatGPT is optional and manual. Save the brief and PDF notes separately.
 - **[Try the five-paper example](https://evidarium.mikhaeelatef.chatgpt.site/screening/public-papers?lang=en).** Compare your reasoning with illustrative decisions. The archived video shows three papers from an earlier team demonstration.
@@ -17,7 +20,11 @@ The general research workspace remains closed. Hosted AI is disabled. Researcher
 
 [Run the public screening tests](tests/public_screening/README.md) to check imports, saved decisions, backup recovery and the five-paper example in both languages. The tests open the hosted pages in temporary browser profiles and use invented data for personal reviews.
 
-## About this repository
+## Current release
+
+The [local companion](https://github.com/mikhaeelatefrizk/evidarium/releases/latest) runs on your computer. The [public website](https://evidarium.mikhaeelatef.chatgpt.site/) provides free screening without installation. They have separate builds and a shared release check. See [how releases are verified](docs/delivery.md) and the [setup guide](docs/local-setup.md).
+
+## Development history
 
 This repository documents the broader **0.8 development release**, including its standalone local edition. The release history, technical details and verification results below describe that development work. They do not establish which features are available on the public site today or validate scientific conclusions. See the [release details](docs/release-0.8.md) and [historical Phase 1 scope](docs/phase-1-product.md).
 
@@ -203,9 +210,7 @@ A website permission prompt alone cannot grant arbitrary access to a person's co
 
 ## Publishing and GitHub
 
-The historical hosted implementation used the ChatGPT Sites Vinext starter, D1 and R2. The Sites publishing workflow manages builds, migrations and deployment. Forks should use their own site identity.
-
-The [public site](https://evidarium.mikhaeelatef.chatgpt.site/) provides screening. This [GitHub repository](https://github.com/mikhaeelatefrizk/evidarium) preserves the development source and release documentation. Its historical hosted code and release notes can differ from the current site.
+The [delivery workflow](docs/delivery.md) checks the deployed English and Arabic pages against the companion release. The GitHub release job publishes verified downloads from a tested main commit. The website is published separately through ChatGPT Sites. The public checkout contains only local preview binding names.
 
 ## Roadmap and quality bar
 

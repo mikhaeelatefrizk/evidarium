@@ -4,15 +4,16 @@ These tests exercise the deployed [personal review](https://evidarium.mikhaeelat
 
 ## Run a check
 
-After publishing an Evidarium update, open [Public screening in GitHub Actions](https://github.com/mikhaeelatefrizk/evidarium/actions/workflows/public-screening.yml), choose **Run workflow**, select the branch and run it. Check the three browser jobs. A Sites deployment alone does not trigger a GitHub event.
+The [main workflow](https://github.com/mikhaeelatefrizk/evidarium/actions/workflows/verify.yml) calls this suite on pull requests and pushes to main. [Public screening](https://github.com/mikhaeelatefrizk/evidarium/actions/workflows/public-screening.yml) also checks the site daily at 04:23 UTC and accepts manual runs and the `evidarium-site-published` repository dispatch event. ChatGPT Sites publishes independently. See [release checks](../../docs/delivery.md).
 
-The workflow also runs for pull requests and pushes to main that change this folder, its workflow or the root README. It uses standard Linux runners in a public repository, needs no account credentials for Evidarium and retains no browser downloads. Existing cross-platform runtime checks still run. Changes confined to the browser suite and its documentation or wiring do not need the separate scientific engines.
+The suite uses standard Linux runners in a public repository, needs no account credentials for Evidarium and retains no browser downloads. Existing cross-platform runtime checks still run. Changes confined to the browser suite and its documentation or wiring do not need the separate scientific engines.
 
 For a local run, use Python 3.11 or later in a fresh virtual environment. Run these commands from the repository root with internet access.
 
 ```sh
 python -m pip install -r tests/public_screening/requirements.txt
 python -m playwright install chromium firefox webkit
+python tests/public_screening/check_routes.py
 python -m pytest tests/public_screening -v --tb=short
 ```
 
@@ -22,6 +23,8 @@ Linux hosts may also need Playwright's system libraries. The workflow uses `pyth
 
 | Scenario | Evidence |
 | --- | --- |
+| Hosted routes | Check the sitemap, entry pages, both guide release labels, discovery links and shared assets. Fail on missing, stale or redirected pages. |
+| Web and archive discovery | Capture all eight intended destinations in the browser without sending terms. Check manual notes, duplicate handling, unverified status and backup provenance. |
 | Personal review | Preview and cancel RIS, skip duplicate records within a file and across formats, import CSL JSON, require criteria and reasons, change language with edits in progress, lock criteria after the first decision and inspect filters and history. |
 | Guided practice | At 390 × 690, check that the prefilled plan focuses the criteria heading, keeps Save fully in view and lets Tab reach the editable question before importing three papers. |
 | File limits | Accept exactly 1 MiB of valid UTF-8 JSON and five batches of 200 records. Reject one extra byte, a 201st record in one file, a 1,001st record in the review, malformed RIS and invalid JSON records. Compare the saved review after rejection. |
@@ -37,6 +40,6 @@ The fixed [synthetic backup](fixtures/synthetic-windows.json) was downloaded fro
 
 The [guided Windows backup](fixtures/synthetic-guided-windows.json) started with the same synthetic file. A fresh Windows Chromium session restored it, opened guided review, entered bilingual report notes and a chapter, inserted citation [1] through the reference picker, saved the changes and downloaded the backup. The test verifies that the original references and all dated revisions are intact. It also checks that the new chapter cites the first reference and the supervisor report uses the latest decision and evidence note. The receiving browser never generates either fixture.
 
-Personal review data is invented. The five-paper example uses the site's public citations with practice decisions. The browser blocks service workers, WebSockets and unexpected traffic. Only the two guest pages and their static resources are requested. The hosting provider's optional challenge script is excluded. Only the shared frame stylesheet and navigation script accept the exact cache revision in the request allowlist. When either URL changes, confirm the deployed resource and update that pair in the test. Unexpected application requests fail the test. This is a regression check for observed requests, not a security audit.
+Personal review data is invented. The five-paper example uses the site's public citations with practice decisions. The browser blocks service workers, WebSockets and unexpected traffic. The browser only requests the two guest pages and their static resources. The separate HTTP check requests the canonical pages and assets listed in its allowlist. The hosting provider's optional challenge script is excluded. Only the shared frame stylesheet and navigation script accept the exact cache revision in the request allowlist. When either URL changes, confirm the deployed resource and update the shared revision in `site_config.py`. Unexpected application requests fail the test. This is a regression check for observed requests, not a security audit.
 
 A failing job identifies the browser, language and failed step. Check the reported page status, translated label, import or downloaded field before updating an expectation. A connection failure or a sign-in interstitial leaves the live journey unverified. No test creates accounts, requests team access or evaluates scientific conclusions.

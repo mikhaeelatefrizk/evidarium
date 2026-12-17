@@ -5,7 +5,8 @@ from urllib.parse import parse_qs, urlsplit
 
 from playwright.sync_api import expect
 
-ORIGIN = "https://evidarium.mikhaeelatef.chatgpt.site"
+from site_config import ORIGIN
+
 ROUTES = {"/screening/solo", "/screening/public-papers"}
 
 

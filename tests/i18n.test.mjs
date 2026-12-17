@@ -114,12 +114,18 @@ test('both complete guides have matching sections, links and language-specific n
   assert.match(ar,/<html lang="ar" dir="rtl">/);
   const ids=html=>[...html.matchAll(/<section id="([^"]+)"/g)].map(m=>m[1]);
   assert.deepEqual(ids(en),ids(ar));assert.equal(ids(en).length,10);
-  const links=html=>[...html.matchAll(/href="([^"]+)"/g)].map(m=>m[1].replace(/lang=(en|ar)/,'lang=LOCALE').replace(/\/guide(?:-ar)?\.html/,'/guide-LOCALE.html')).sort();
+  const links=html=>[...html.matchAll(/href="([^"]+)"/g)].map(m=>m[1].replace(/lang=(en|ar)/,'lang=LOCALE').replace(/\/guide(?:-ar)?(?=\.html|$)/,'/guide-LOCALE')).sort();
   assert.deepEqual(links(en),links(ar));
   for(const html of [en,ar]){
     const anchors=new Set([...html.matchAll(/id="([^"]+)"/g)].map(m=>m[1]));
     for(const [,target] of html.matchAll(/href="#([^"]+)"/g))assert.ok(anchors.has(target),`Missing guide anchor: ${target}`);
     assert.match(html,/0\.8/);
+    assert.ok(html.includes('https://evidarium.mikhaeelatef.chatgpt.site/screening/solo?lang='));
+    assert.ok(html.includes('#web-discovery'));
+    assert.doesNotMatch(html,/href="(?:https:\/\/evidarium\.mikhaeelatef\.chatgpt\.site)?\/downloads\//);
+    for(const asset of ['evidarium-local.zip','evidarium-source.zip']){
+      assert.ok(html.includes('https://github.com/mikhaeelatefrizk/evidarium/releases/latest/download/'+asset));
+    }
     assert.match(html,/5,000/);assert.match(html,/300,000/);assert.match(html,/72/);
   }
   // English page contains Arabic only in the intentional language switch.

@@ -1,0 +1,31 @@
+name: Check distribution
+description: Build the public companion and test its unpacked distribution in isolation
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+      with:
+        node-version: '24.19.0'
+    - uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+    - name: Package the committed sources and matching local UI
+      shell: bash
+      run: |
+        set -euo pipefail
+        npm install -g pnpm@11.25.0
+        pnpm install --frozen-lockfile
+        node scripts/check-companion-release.mjs
+        test -s "docs/release-$(node -p "require('./package.json').version").md"
+        pnpm build:local
+        python scripts/package-local.py
+    - name: Launch and test an isolated copy of the ZIP
+      shell: bash
+      run: |
+        set -euo pipefail
+        dest="$(mktemp -d "$RUNNER_TEMP/companion.XXXXXXXX")"
+        unzip -q release-output/evidarium-local.zip -d "$dest"
+        cd "$dest/evidarium"
+        node scripts/check-companion-release.mjs
+        node --test tests/i18n.test.mjs tests/research.test.mjs tests/web-pdf.test.mjs
+        python scripts/verify-install.py

@@ -6,7 +6,8 @@ from urllib.parse import parse_qs, urlsplit
 import pytest
 from playwright.sync_api import expect, sync_playwright
 
-from support import ORIGIN, ROUTES
+from site_config import FRAME_REVISION, ORIGIN
+from support import ROUTES
 
 VIEWPORTS = {"chromium": (1366, 864), "firefox": (820, 1180), "webkit": (390, 844)}
 
@@ -34,7 +35,7 @@ def allowed_read(request):
         return request.resource_type == "image"
     # Only these two shared assets use a cache revision. Reject all other
     # query strings on static resources, including extra or duplicate fields.
-    if url.query == "v=20261215" and (url.path, request.resource_type) in {
+    if url.query == f"v={FRAME_REVISION}" and (url.path, request.resource_type) in {
         ("/folio/frame.css", "stylesheet"),
         ("/folio/nav.js", "script"),
     }:

@@ -47,6 +47,10 @@ next-env.d.ts
 !/build/sites-worker.ts
 
 /dist/
+/dist-local/
+/release-output/
+/public/downloads/*.zip
+/public/downloads/checksums.json
 /.wrangler/
 # Checkout-local execution profile and tool state; never publish them.
 /.sites-runtime/
