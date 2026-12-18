@@ -1,0 +1,8 @@
+{
+  "name": "evidarium-temporary-archive-check",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "scripts": { "test": "node --test checks.test.mjs" },
+  "dependencies": { "tor-js": "0.4.4" }
+}

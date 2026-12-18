@@ -1,0 +1,35 @@
+name: Internet Archive transport compatibility
+"on":
+  push:
+    branches: [evidarium-archive-test]
+permissions:
+  contents: read
+jobs:
+  archive-transport:
+    if: >-
+      github.repository == 'mikhaeelatefrizk/evidarium' &&
+      github.event.repository.private == false &&
+      github.ref == 'refs/heads/evidarium-archive-test' &&
+      github.event.deleted == false &&
+      github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: tests/archive-compatibility
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: /tests/archive-compatibility/
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.19.0'
+          package-manager-cache: false
+      - name: Install only the pinned test dependency
+        run: npm ci --ignore-scripts --no-audit --no-fund --omit=optional
+      - name: Check validation and isolation with synthetic responses
+        run: node --test checks.test.mjs
+      - name: Verify one public Archive sample via the publisher's onion endpoint
+        run: timeout --kill-after=5s 145s node verify.mjs
