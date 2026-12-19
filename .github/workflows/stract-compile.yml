@@ -1,0 +1,32 @@
+name: Verify Stract research index
+on:
+  workflow_dispatch:
+  push:
+    branches: [evidarium-stract-build]
+    paths: ['stract/**', '.github/workflows/stract-compile.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-22.04
+    timeout-minutes: 28
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: stract
+      - name: Build locked upstream and check search results
+        shell: bash
+        run: |
+          mkdir "$RUNNER_TEMP/stract-test"
+          cd "$RUNNER_TEMP/stract-test"
+          bash "$GITHUB_WORKSPACE/stract/build.sh"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: stract-research-linux-x64
+          path: |
+            ${{ runner.temp }}/stract-test/research
+            ${{ runner.temp }}/stract-test/research.sha256
+          retention-days: 1
+          if-no-files-found: error

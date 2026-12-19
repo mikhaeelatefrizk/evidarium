@@ -82,6 +82,21 @@ def guest(browser, lang):
             and req.url.startswith(ORIGIN + "/cdn-cgi/challenge-platform/")
         ):
             route.abort()
+        elif (
+            req.url == ORIGIN + "/search/managed"
+            and req.method == "GET"
+            and req.resource_type == "fetch"
+            and req.post_data_buffer is None
+            and not {"authorization", "cookie", "referer", "api-key", "x-evidarium-token"}.intersection(
+                req.all_headers()
+            )
+        ):
+            # The review checks hosted availability on mount. Answer only the
+            # anonymous, keyword-free probe locally. Never allow a live query.
+            route.fulfill(
+                json={"version": 1, "engines": []},
+                headers={"Cache-Control": "private, no-store"},
+            )
         elif allowed_read(req):
             route.continue_()
         else:
