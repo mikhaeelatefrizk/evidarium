@@ -184,3 +184,163 @@ def test_peer_exchange(page, lang, new_page):
     assert backup(fresh, other) == here
     check_language(fresh, other)
     check_layout(fresh)
+
+
+STARTER = "evidarium-reviewer-start.json"
+
+
+def finish_timetable_review(page, lang, first_vote):
+    expect(page.locator("#solo-reason")).to_be_enabled()
+    save = page.locator('#solo-queue form button[type="submit"]')
+    for number, vote in enumerate((first_vote, "exclude"), start=1):
+        page.locator("#solo-picker").select_option(str(number))
+        expect(page.locator("#solo-paper-heading")).to_have_text(TITLES[number - 1])
+        page.locator(f'input[name="decision"][value="{vote}"]').check()
+        page.locator("#solo-reason").fill(f"{PRIVATE} {lang} {number} {vote}")
+        save.click()
+        expect(save).to_be_disabled()
+    result = backup(page, lang)
+    assert [row["decision"] for row in result["history"]] == [first_vote, "exclude"]
+    assert all(row["reason"].startswith(f"{PRIVATE} {lang} ") for row in result["history"])
+    return result
+
+
+def inspect_materials(panel, expected):
+    preview = panel.locator(".start-preview")
+    expect(preview.locator("dd")).to_have_text([expected["question"], expected["criteria"]])
+    preview.locator("summary").click()
+    for index, record in enumerate(expected["records"]):
+        preview.locator("select").select_option(index=index)
+        expect(preview.locator("p[dir=auto]")).to_have_text(record["title"])
+        assert json.loads(preview.locator("pre").inner_text()) == record
+
+
+def test_reviewer_starter(page, lang, new_page):
+    other = "ar" if lang == "en" else "en"
+    question = "How often do weekend trains run?"
+    criteria = "Include studies comparing weekday and weekend departure times."
+    citations = [
+        {
+            "type": "article-journal", "title": TITLES[i], "DOI": f"10.99999/qa-rail-{i}",
+            "author": [{"literal": "Fictional Transit Observatory"}],
+            "issued": {"date-parts": [[2022 + i]]},
+        }
+        for i in range(2)
+    ]
+    full = [
+        dict(citations[0], URL="https://example.org/transit/weekends",
+             abstract="We compared weekday and weekend departures at twelve stations over six weeks."),
+        dict(citations[1], URL="https://example.org/transit/platforms",
+             abstract="أحصينا عدد الأرصفة المتاحة في عشر محطات خلال شهر واحد."),
+    ]
+    open_review(page, lang, "solo")
+    upload(page, [dict(row, note=PRIVATE + " personal note") for row in full])
+    button(page, label(lang, "Import references", "استيراد المراجع")).click()
+    page.locator("#solo-question").fill(question)
+    page.locator("#solo-criteria").fill(criteria)
+    button(page, label(lang, "Save criteria", "حفظ المعايير")).click()
+    original = finish_timetable_review(page, lang, "include")
+    assert all(PRIVATE in row["note"] for row in original["records"])
+    expect(page.locator("#starter-open")).to_have_count(0)
+
+    panel = page.locator("#reviewer-start")
+    panel.locator(":scope > summary").click()
+    abstracts, links = panel.locator("#start-abstracts"), panel.locator("#start-links")
+    expect(abstracts).not_to_be_checked()
+    expect(links).not_to_be_checked()
+    warning = label(lang, "Both reviewers must open", "على كل مراجع فتح")
+    expect(panel.locator("#start-rule")).to_contain_text(warning)
+    panel.locator("#start-preview").click()
+    clean = {"format": "evidarium.reviewer-start.v1", "question": question,
+             "criteria": criteria, "records": citations}
+    inspect_materials(panel, clean)
+    assert download(page, panel.locator("#start-download"), STARTER) == clean
+
+    # Changing either choice invalidates the old download. No notes, IDs or votes even with both.
+    abstracts.check()
+    expect(panel.locator("#start-download")).to_have_count(0)
+    expect(panel.locator("#start-rule")).to_contain_text(warning)
+    panel.locator("#start-preview").click()
+    expect(panel.locator("#start-download")).to_be_visible()
+    links.check()
+    expect(panel.locator("#start-download")).to_have_count(0)
+    expect(panel.locator("#start-rule")).to_contain_text(
+        label(lang, "while you keep this review", "بينما تتابع مراجعتك الحالية")
+    )
+    panel.locator("#start-preview").click()
+    inspect_materials(panel, dict(clean, records=full))
+    check_layout(page)
+    starter = download(page, panel.locator("#start-download"), STARTER)
+    assert starter == dict(clean, records=full)
+    assert backup(page, lang) == original
+
+    colleague = new_page()
+    open_review(colleague, other, "solo")
+    field = colleague.locator("#starter-open")
+    expect(field).to_be_enabled()
+    save_here = button(colleague, label(other, "Save on this device", "الحفظ على هذا الجهاز"))
+    confirm = colleague.locator("#review-confirm")
+    blank = dict(starter, records=[dict(row, id=str(i)) for i, row in enumerate(full, start=1)])
+    # Reject even well-formed files carrying history under a citation. Interleave valid
+    # previews so a lingering alert from one rejection cannot satisfy the next check.
+    disguised = [dict(full_row) for full_row in starter["records"]]
+    disguised[1]["history"] = original["history"]
+    for invalid in (dict(starter, history=original["history"]), dict(starter, records=disguised)):
+        attach(colleague, "#starter-open", STARTER, invalid)
+        expect(colleague.locator(".solo-status").get_by_role("alert")).to_contain_text(
+            label(other, "Choose an original Evidarium reviewer starter", "اختر ملف بداية أصليًا")
+        )
+        expect(confirm).to_have_count(0)
+        expect(colleague.locator("#solo-question")).to_have_value("")
+        attach(colleague, "#starter-open", STARTER, starter)
+        expect(confirm).to_be_focused()
+        expect(save_here).to_be_disabled()
+        expect(confirm.locator("h2")).to_have_text(
+            label(other, "Start a separate review?", "بدء مراجعة منفصلة؟")
+        )
+        expect(colleague.locator(".solo-status").get_by_role("alert")).to_have_count(0)
+        inspect_materials(confirm, blank)
+        check_layout(colleague)
+        if "history" in invalid:
+            button(confirm, label(other, "Cancel", "إلغاء")).click()
+            expect(field).to_be_focused()
+            expect(save_here).to_be_enabled()
+            expect(colleague.locator("#solo-question")).to_have_value("")
+            expect(colleague.locator("#solo-queue")).to_have_count(0)
+            # Even an unsaved question closes the starter route until deliberately cleared.
+            colleague.locator("#solo-question").fill(PRIVATE + " unfinished question")
+            expect(field).to_have_count(0)
+            colleague.locator("#solo-question").fill("")
+            expect(field).to_be_enabled()
+
+    colleague.locator("#starter-confirm").click()
+    expect(field).to_have_count(0)
+    expect(colleague.locator("#peer-export")).to_be_disabled()
+    assert backup(colleague, other) == dict(blank, format=original["format"], history=[])
+    independent = finish_timetable_review(colleague, other, "exclude")
+    packet = download(colleague, colleague.locator("#peer-export"), PEER)
+    check_private_fields(packet)
+    attach(page, "#peer-import", PEER, packet)
+    expect(page.locator("#peer-paper")).to_contain_text(TITLES[0])
+    report = download(page, page.locator("#peer-report"), REPORT)
+    check_private_fields(report)
+    for item in (packet, report):
+        text = json.dumps(item, ensure_ascii=False)
+        assert all(s not in text for s in (question, criteria, full[0]["abstract"], "example.org"))
+    assert report["peerFingerprint"] == packet["fingerprint"]
+    assert [(r["record"], r["here"], r["other"], r["status"]) for r in report["rows"]] == [
+        ("1", "include", "exclude", "conflict"),
+        ("2", "exclude", "exclude", "same"),
+    ]
+    page.locator("#peer-close").click()
+
+    # A starter is never a personal backup. Even the restore route cannot overwrite work.
+    upload(page, starter, STARTER, backup=True)
+    expect(page.locator(".solo-status").get_by_role("alert")).to_contain_text(
+        label(lang, "Choose a valid Evidarium solo backup", "اختر نسخة احتياطية صالحة")
+    )
+    expect(page.locator("#review-confirm")).to_have_count(0)
+    assert backup(page, lang) == original
+    assert backup(colleague, other) == independent
+    check_language(colleague, other)
+    check_language(page, lang)
