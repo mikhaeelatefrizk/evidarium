@@ -17,7 +17,7 @@ python tests/public_screening/check_routes.py
 python -m pytest tests/public_screening -v --tb=short
 ```
 
-Linux hosts may also need Playwright's system libraries. The workflow uses `python -m playwright install --with-deps` on a clean runner. To narrow a local run, append `-k "webkit and ar and screen_revise"` for the Arabic recovery journey, `-k "stale_tab"` for concurrent edits, `-k "portable_backup"` for all twelve fresh-profile restores across both Windows exports or `-k "citation_exports"` for all six bibliography checks.
+Linux hosts may also need Playwright's system libraries. The workflow uses `python -m playwright install --with-deps` on a clean runner. To narrow a local run, append `-k "webkit and ar and screen_revise"` for the Arabic recovery journey, `-k "stale_tab"` for concurrent edits, `-k "portable_backup"` for all twelve fresh-profile restores across both Windows exports, `-k "peer_exchange"` for six two-reviewer comparisons or `-k "citation_exports"` for all six bibliography checks.
 
 ## What a pass means
 
@@ -27,6 +27,7 @@ Linux hosts may also need Playwright's system libraries. The workflow uses `pyth
 | Web and archive discovery | Capture all eight intended destinations in the browser without sending terms. Check manual notes, duplicate handling, unverified status and backup provenance. |
 | Personal review | Preview and cancel RIS, skip duplicate records within a file and across formats, import CSL JSON, require criteria and reasons, change language with edits in progress, lock criteria after the first decision and inspect filters and history. |
 | Citation downloads | Compare actual BibTeX and RIS files for all references and for the latest saved inclusions. Check bilingual citation metadata, empty selections and a pending revision. Confirm the files omit synthetic private notes, abstracts, criteria, questions and decision reasons while preserving the draft and saved review. |
+| Comparing reviewers | Exchange decisions between fresh English and Arabic sessions in a different reference order. Check that only the latest decisions and matching fields travel, uncertain decisions stay separate and a resolution needs a reason. Reject different criteria, cancel an edit, resume from the same peer file and compare the unchanged backups. |
 | Guided practice | At 390 × 690, check that the prefilled plan focuses the criteria heading, keeps Save fully in view and lets Tab reach the editable question before importing three papers. |
 | File limits | Accept exactly 1 MiB of valid UTF-8 JSON and five batches of 200 records. Reject one extra byte, a 201st record in one file, a 1,001st record in the review, malformed RIS and invalid JSON records. Compare the saved review after rejection. |
 | Windows backup recovery | Start with an empty profile. Preview the synthetic Windows export, restore all three decision states and inspect the matched excerpt and both evidence revisions. Reject a corrupted historical excerpt and confirm the recovered backup remains unchanged. |
