@@ -17,7 +17,7 @@ python tests/public_screening/check_routes.py
 python -m pytest tests/public_screening -v --tb=short
 ```
 
-Linux hosts may also need Playwright's system libraries. The workflow uses `python -m playwright install --with-deps` on a clean runner. To narrow a local run, append `-k "webkit and ar and screen_revise"` for the Arabic recovery journey, `-k "stale_tab"` for concurrent edits or `-k "portable_backup"` for all twelve fresh-profile restores across both Windows exports.
+Linux hosts may also need Playwright's system libraries. The workflow uses `python -m playwright install --with-deps` on a clean runner. To narrow a local run, append `-k "webkit and ar and screen_revise"` for the Arabic recovery journey, `-k "stale_tab"` for concurrent edits, `-k "portable_backup"` for all twelve fresh-profile restores across both Windows exports or `-k "citation_exports"` for all six bibliography checks.
 
 ## What a pass means
 
@@ -26,6 +26,7 @@ Linux hosts may also need Playwright's system libraries. The workflow uses `pyth
 | Hosted routes | Check the sitemap, entry pages, both guide release labels, discovery links and shared assets. Fail on missing, stale or redirected pages. |
 | Web and archive discovery | Capture all eight intended destinations in the browser without sending terms. Check manual notes, duplicate handling, unverified status and backup provenance. |
 | Personal review | Preview and cancel RIS, skip duplicate records within a file and across formats, import CSL JSON, require criteria and reasons, change language with edits in progress, lock criteria after the first decision and inspect filters and history. |
+| Citation downloads | Compare actual BibTeX and RIS files for all references and for the latest saved inclusions. Check bilingual citation metadata, empty selections and a pending revision. Confirm the files omit synthetic private notes, abstracts, criteria, questions and decision reasons while preserving the draft and saved review. |
 | Guided practice | At 390 × 690, check that the prefilled plan focuses the criteria heading, keeps Save fully in view and lets Tab reach the editable question before importing three papers. |
 | File limits | Accept exactly 1 MiB of valid UTF-8 JSON and five batches of 200 records. Reject one extra byte, a 201st record in one file, a 1,001st record in the review, malformed RIS and invalid JSON records. Compare the saved review after rejection. |
 | Windows backup recovery | Start with an empty profile. Preview the synthetic Windows export, restore all three decision states and inspect the matched excerpt and both evidence revisions. Reject a corrupted historical excerpt and confirm the recovered backup remains unchanged. |
@@ -34,7 +35,7 @@ Linux hosts may also need Playwright's system libraries. The workflow uses `pyth
 | Browser storage | Verify temporary sessions, explicit save and resume, draft recovery and removal, protection from stale tab writes and backup when browser storage is unavailable. |
 | Five-paper example | Reveal an illustrative answer without recording it as the reader's choice, revise a decision, finish the queue, compare both exports and verify opt-in, resume and reset. Reject a reference list as a review, cancel the preview, then reopen the review file and compare every decision and revision. |
 
-The desktop Chromium, tablet-width Firefox and phone-width WebKit runs use disposable profiles. They check reading direction, language, dark theme, page errors and horizontal overflow. They simulate viewport sizes and do not establish physical device coverage.
+The browser suite runs 13 scenarios in two languages across three engines for 78 checks. The desktop Chromium, tablet-width Firefox and phone-width WebKit runs use disposable profiles. They check reading direction, language, dark theme, page errors and horizontal overflow. They simulate viewport sizes and do not establish physical device coverage.
 
 The fixed [synthetic backup](fixtures/synthetic-windows.json) was downloaded from an anonymous Chromium session on Windows using the personal screening interface. It contains invented station observations in English and Arabic, one included reference, one excluded reference, one unreviewed reference and a revised evidence note. Each receiver starts with a fresh profile and loads the same file. The test checks its SHA-256 digest before import and compares every field of the restored backup, including timestamps and revision history. Keep the original fixture so future releases continue to check compatibility.
 
