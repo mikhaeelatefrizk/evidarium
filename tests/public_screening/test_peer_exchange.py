@@ -143,6 +143,9 @@ def test_peer_exchange(page, lang, new_page):
     report = download(page, page.locator("#peer-report"), REPORT)
     check_private_fields(report)
     assert report["peerFingerprint"] == packet["fingerprint"]
+    assert report["format"] == "evidarium.comparison.v2"
+    assert set(report) == {"format", "peerFingerprint", "localFingerprint", "rows", "fingerprint"}
+    assert all(re.fullmatch(r"[0-9a-f]{64}", report[k]) for k in ("fingerprint", "localFingerprint"))
     assert {r["key"] for r in report["rows"]} == {d["key"] for d in packet["decisions"]}
     assert [(r["record"], r["here"], r["other"], r["status"]) for r in report["rows"]] == [
         ("1", "include", "exclude", "conflict"),
@@ -175,13 +178,64 @@ def test_peer_exchange(page, lang, new_page):
     confirm.click()
     attach(fresh, "#peer-import", PEER, packet)
     expect(fresh.locator("#peer-reason")).to_have_value("")
+    # Older plain reports cannot establish the saved revision. Inspect without
+    # taking over the current resolution or marking an item as resolved.
+    legacy = {
+        "format": "evidarium.comparison.v1", "peerFingerprint": packet["fingerprint"],
+        "rows": report["rows"],
+    }
+    attach(fresh, "#peer-resume", REPORT, legacy)
+    panel = fresh.locator("#peer-legacy")
+    expect(panel).to_be_visible()
+    expect(panel).to_be_focused()
+    expect(fresh.locator("#peer-legacy-title")).to_be_in_viewport()
+    expect(panel).to_contain_text(label(other, "Read only", "للقراءة فقط"))
+    fresh.locator("#peer-legacy-review").click()
+    expect(fresh.locator("#peer-former")).to_contain_text(WHY)
+    expect(fresh.locator("#peer-choice")).to_have_value("")
+    expect(fresh.locator("#peer-reason")).to_have_value("")
+    assert all(r["resolution"] is None for r in download(fresh, fresh.locator("#peer-report"), REPORT)["rows"])
+    fresh.locator("#peer-legacy-dismiss").click()
+    expect(panel).to_have_count(0)
+    expect(fresh.locator("#peer-former")).to_have_count(0)
     attach(fresh, "#peer-resume", REPORT, report)
     expect(fresh.locator("#peer-reason")).to_have_value(WHY)
     expect(fresh.locator("#peer-choice")).to_have_value("include")
     expect(fresh.locator("#peer-notice")).to_have_text(re.compile(label(other, "Report restored", "استُعيد التقرير")))
     assert download(fresh, fresh.locator("#peer-report"), REPORT) == report
+
+    altered = json.loads(json.dumps(report))
+    altered["rows"][0]["resolution"]["decision"] = "exclude"
+    attach(fresh, "#peer-resume", REPORT, altered)
+    alert = fresh.get_by_role("dialog").get_by_role("alert")
+    expect(alert).to_contain_text(label(other, "Cannot open this report", "تعذّر فتح التقرير"))
+    assert download(fresh, fresh.locator("#peer-report"), REPORT) == report
     fresh.locator("#peer-close").click()
     assert backup(fresh, other) == here
+
+    # Return to exactly the same vote label, but for a different reason. The
+    # previous comparison must not resume silently against the revised review.
+    save = fresh.locator('#solo-queue form button[type="submit"]')
+    for decision, reason in [("exclude", "Timetable withdrawn"), ("include", "Corrected timetable")]:
+        fresh.locator("#solo-picker").select_option("1")
+        fresh.locator(f'input[name="decision"][value="{decision}"]').check()
+        fresh.locator("#solo-reason").fill(reason)
+        save.click()
+        expect(save).to_be_disabled()
+    revised = backup(fresh, other)
+    assert len(revised["history"]) == len(here["history"]) + 2
+    assert revised["history"][-1]["reason"] == "Corrected timetable"
+    attach(fresh, "#peer-import", PEER, packet)
+    attach(fresh, "#peer-resume", REPORT, report)
+    expect(alert).to_contain_text(label(other, "reasons have changed", "تغيّرت قرارات الفرز"))
+    expect(fresh.locator("#peer-choice")).to_have_value("")
+    expect(fresh.locator("#peer-reason")).to_have_value("")
+    clean = download(fresh, fresh.locator("#peer-report"), REPORT)
+    assert clean["localFingerprint"] != report["localFingerprint"]
+    assert all(r["resolution"] is None for r in clean["rows"])
+    assert "Corrected timetable" not in json.dumps(clean)
+    fresh.locator("#peer-close").click()
+    assert backup(fresh, other) == revised
     check_language(fresh, other)
     check_layout(fresh)
 
