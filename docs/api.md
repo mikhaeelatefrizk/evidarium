@@ -80,6 +80,14 @@ All project paths below require the authenticated owner. Unsafe methods retain o
 | GET | `/api/projects/:id/screening-ledger` | Recorded stage decisions, searches and import events; `?format=csv` for stage rows |
 | GET | `/api/files/:id/upload-status` | Name, size, state, part size and checked/reserved part hashes; no storage key or upload credential |
 
+The companion preserves a supplied CSL JSON `genre` as plain text, up to 3,000 characters. A thesis exports to BibTeX as `@misc` with that designation in `howpublished` or the generic label `Thesis` when absent. RIS `THES` alone cannot specify a degree. For theses the companion maps the RIS type of work (`M3`) to `genre` in both directions. Conflicting designations generate a warning and leave the designation blank. Other RIS types retain the warning for an unmapped `M3`. Previously discarded fields cannot be recovered by re-exporting. Compare the citation with the original document.
+
+Chapter and conference entries put their container in `booktitle`, while journal articles use `journal`. A report maps its publisher to `institution`. BibTeX also includes supplied ISBN, ISSN, publisher location and edition. Individual bibliography styles can omit fields when rendering. See the [BibTeX entry and field definitions](https://tug.ctan.org/biblio/bibtex/contrib/doc/btxdoc.pdf#page=8).
+
+RIS can use the same `SN` tag for an ISBN or ISSN. The importer distinguishes eight-character ISSNs from ten- and thirteen-character ISBNs by form, allowing spaces and hyphens. A recognized label must agree with the form. No checksum or registration is verified. It keeps one value of each kind, warns about additional or unrecognized values and exports both as separate `SN` lines when present. Some readers keep only the first. Keep the CSL JSON for separate fields.
+
+For structured author names, RIS uses `Family, Given, Suffix` and BibTeX uses `Family, Suffix, Given`. BibTeX citation keys start with `ev` followed by the alphanumeric characters of the stored ID. If those keys collide ignoring case, subsequent entries receive `-2`, `-3` and so on in export order. Save the exported file if you reference those keys in a manuscript.
+
 Numbering follows the first occurrence of each saved source in prose. Both `[S:id, p. 12]` and `[S:id, § 3, table 2]` use the same reference number and keep their individual locations. Confirm page and section details with the original report. File references remain literal in the manuscript.
 
 Preview, export, project import and citation checks ignore citation examples in single-line backtick spans and fenced code blocks. A fence starts with at least three backticks or tildes, indented by up to three spaces. Its closing line uses the same character at least as many times, followed only by optional spaces or tabs. If a fence remains open, the renderer warns and closes it in the Markdown copy before adding the bibliography. The source JSON preserves the saved text.
