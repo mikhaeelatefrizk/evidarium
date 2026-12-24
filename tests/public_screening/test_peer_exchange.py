@@ -37,6 +37,7 @@ def screen(page, lang, order, votes):
     records = [
         {
             "title": TITLES[i], "DOI": f"10.99999/qa-rail-{i}",
+            "URL": f"https://example.org/stations/{i}?session={PRIVATE}",
             "abstract": f"{PRIVATE} abstract {i}", "note": f"{PRIVATE} personal note {lang}",
         }
         for i in order
@@ -64,12 +65,118 @@ def screen(page, lang, order, votes):
     assert PRIVATE in before["question"] and PRIVATE in before["criteria"]
     assert all(PRIVATE in row["reason"] for row in before["history"])
     assert all(PRIVATE in row["abstract"] and PRIVATE in row["note"] for row in before["records"])
+    assert all(PRIVATE in row["URL"] for row in before["records"])
     return before
 
 
 def check_private_fields(value):
     raw = json.dumps(value, ensure_ascii=False)
     assert all(token not in raw for token in [PRIVATE, "10.99999", *TITLES])
+
+
+def verify_report(page, lang, report):
+    attach(page, "#peer-verify", REPORT, report)
+    expect(page.locator("#peer-notice")).to_contain_text(
+        label(lang, "Report verified.", "تم التحقّق من التقرير.")
+    )
+    expect(page.locator("#peer-pending")).to_have_count(0)
+    expect(page.locator("#peer-error")).to_have_count(0)
+
+
+def check_agreed_file(page, control, extension):
+    # Only the third title is included by consensus. The personal list has the
+    # first title, and the other reviewer saw the same records in reverse order.
+    expect(control).to_be_enabled()
+    with page.expect_download() as event:
+        control.click()
+    item = event.value
+    try:
+        assert item.suggested_filename == "evidarium-references-agreed." + extension
+        assert item.failure() is None
+        text = item.path().read_text(encoding="utf-8-sig")
+    finally:
+        item.delete()
+    assert all(token not in text for token in (PRIVATE, WHY, *TITLES[:2], "example.org/stations"))
+    assert re.findall(r"10\.99999/qa-rail-\d+", text) == ["10.99999/qa-rail-2"]
+    if extension == "ris":
+        assert len(re.findall(r"^TY  - ", text, re.M)) == 1
+        assert re.findall(r"^TI  - (.+)$", text, re.M) == [TITLES[2]]
+        assert not re.search(r"^(?:AB|N1|N2)  - ", text, re.M)
+        assert text.rstrip().endswith("ER  -")
+    else:
+        assert len(re.findall(r"^@\w+\{", text, re.M)) == 1
+        assert re.findall(r"^\s*title\s*=\s*\{(.+)\},?$", text, re.M) == [TITLES[2]]
+        assert not re.search(r"^\s*(?:note|annote|abstract|comment)\s*=", text, re.M | re.I)
+
+
+def settle_and_export(page, lang, earlier):
+    choice, reason = page.locator("#peer-choice"), page.locator("#peer-reason")
+    record = button(page, label(lang, "Record resolution", "حفظ قرار الحسم"))
+    jump = page.locator("#peer-next-unresolved")
+    ris, bib = page.locator("#peer-agreed"), page.locator("#peer-agreed-bibtex")
+    pending, error = page.locator("#peer-pending"), page.locator("#peer-error")
+    # Same peer, backup, key and number of outcomes. Change the reason only,
+    # then the decision only. The genuine older report must not replace either.
+    for vote, explanation in [("include", WHY + " Revised"), ("exclude", WHY)]:
+        choice.select_option(vote)
+        reason.fill(explanation)
+        expect(page.locator("#peer-verify")).to_be_disabled()
+        expect(jump).to_be_disabled()
+        record.click()
+        expect(error).to_have_count(0)
+        attach(page, "#peer-verify", REPORT, earlier)
+        expect(error).to_contain_text(label(lang, "Report does not match", "التقرير غير مطابق"))
+        expect(choice).to_have_value(vote)
+        expect(reason).to_have_value(explanation)
+        expect(pending).to_be_visible()
+        expect(ris).to_be_disabled()
+        expect(bib).to_be_disabled()
+
+    # Jump from the agreements filter to the one outstanding uncertain record.
+    page.locator("#peer-filter").select_option("same")
+    expect(page.locator("#peer-paper")).to_contain_text(TITLES[1])
+    jump.press("Enter")
+    expect(page.locator("#peer-filter")).to_have_value("review")
+    expect(page.locator("#peer-paper")).to_be_focused()
+    expect(page.locator("#peer-paper")).to_contain_text(TITLES[2])
+    choice.select_option("exclude")
+    reason.fill(PRIVATE + " no weekend schedule")
+    record.click()
+    expect(jump).to_be_disabled()
+    expect(page.locator("#peer-agreed-note")).to_contain_text(
+        label(lang, "All references were excluded", "استُبعدت كل المراجع")
+    )
+    expect(ris).to_be_disabled()
+    expect(bib).to_be_disabled()
+    page.locator("#peer-remove").click()
+    expect(jump).to_be_enabled()
+    expect(choice).to_have_value("")
+    expect(reason).to_have_value("")
+    choice.select_option("include")
+    reason.fill(PRIVATE + " weekend schedule confirmed")
+    record.click()
+    expect(jump).to_be_disabled()
+    check_agreed_file(page, ris, "ris")
+    check_agreed_file(page, bib, "bib")
+    expect(pending).to_be_visible()
+
+    # Check that reopening a settled inclusion invalidates both lists and
+    # that the previous complete report cannot silently finish it again.
+    current = download(page, page.locator("#peer-report"), REPORT)
+    assert [r["resolution"] and r["resolution"]["decision"] for r in current["rows"]] == [
+        "exclude", None, "include",
+    ]
+    verify_report(page, lang, current)
+    page.locator("#peer-remove").click()
+    expect(ris).to_be_disabled()
+    expect(bib).to_be_disabled()
+    attach(page, "#peer-verify", REPORT, current)
+    expect(error).to_contain_text(label(lang, "Report does not match", "التقرير غير مطابق"))
+    expect(choice).to_have_value("")
+    expect(pending).to_be_visible()
+    partial = download(page, page.locator("#peer-report"), REPORT)
+    assert partial["rows"][2]["resolution"] is None
+    verify_report(page, lang, partial)
 
 
 def test_peer_exchange(page, lang, new_page):
@@ -114,6 +221,7 @@ def test_peer_exchange(page, lang, new_page):
     expect(page.locator("#peer-reason-error")).to_have_count(0)
     expect(record).to_be_disabled()
     expect(page.locator("#peer-report")).to_be_disabled()
+    expect(page.locator("#peer-verify")).to_be_disabled()
     expect(page.locator("#peer-filter")).to_be_disabled()
     page.locator("#peer-cancel").click()
     expect(choice).to_have_value("")
@@ -155,6 +263,24 @@ def test_peer_exchange(page, lang, new_page):
     assert [r["resolution"] for r in report["rows"]] == [
         {"decision": "include", "rationale": WHY}, None, None,
     ]
+    # A browser can discard a requested download. Discard warnings must
+    # survive it until a saved, matching report has actually been checked.
+    expect(page.locator("#peer-pending")).to_be_visible()
+    page.once("dialog", keep)
+    page.locator("#peer-close").click()
+    assert prompts == ["confirm", "confirm"]
+    expect(dialog).to_be_visible()
+    legacy = {
+        "format": "evidarium.comparison.v1", "peerFingerprint": packet["fingerprint"],
+        "rows": report["rows"],
+    }
+    attach(page, "#peer-verify", REPORT, legacy)
+    expect(page.locator("#peer-error")).to_contain_text(
+        label(lang, "Older reports cannot be verified", "لا يمكن التحقّق من التقارير القديمة")
+    )
+    expect(page.locator("#peer-legacy")).to_have_count(0)
+    expect(page.locator("#peer-pending")).to_be_visible()
+    verify_report(page, lang, report)
     page.locator("#peer-close").click()
     expect(dialog).to_be_hidden()
     expect(page.locator("#peer-import")).to_be_focused()
@@ -180,10 +306,6 @@ def test_peer_exchange(page, lang, new_page):
     expect(fresh.locator("#peer-reason")).to_have_value("")
     # Older plain reports cannot establish the saved revision. Inspect without
     # taking over the current resolution or marking an item as resolved.
-    legacy = {
-        "format": "evidarium.comparison.v1", "peerFingerprint": packet["fingerprint"],
-        "rows": report["rows"],
-    }
     attach(fresh, "#peer-resume", REPORT, legacy)
     panel = fresh.locator("#peer-legacy")
     expect(panel).to_be_visible()
@@ -210,8 +332,10 @@ def test_peer_exchange(page, lang, new_page):
     alert = fresh.get_by_role("dialog").get_by_role("alert")
     expect(alert).to_contain_text(label(other, "Cannot open this report", "تعذّر فتح التقرير"))
     assert download(fresh, fresh.locator("#peer-report"), REPORT) == report
+    settle_and_export(fresh, other, report)
     fresh.locator("#peer-close").click()
     assert backup(fresh, other) == here
+    assert backup(colleague, other) == there
 
     # Return to exactly the same vote label, but for a different reason. The
     # previous comparison must not resume silently against the revised review.
@@ -226,7 +350,10 @@ def test_peer_exchange(page, lang, new_page):
     assert len(revised["history"]) == len(here["history"]) + 2
     assert revised["history"][-1]["reason"] == "Corrected timetable"
     attach(fresh, "#peer-import", PEER, packet)
+    attach(fresh, "#peer-verify", REPORT, report)
+    expect(alert).to_contain_text(label(other, "reasons have changed", "تغيّرت قرارات الفرز"))
     attach(fresh, "#peer-resume", REPORT, report)
+    expect(alert).to_contain_text(label(other, "Reopen the exact backup", "افتح النسخة الاحتياطية"))
     expect(alert).to_contain_text(label(other, "reasons have changed", "تغيّرت قرارات الفرز"))
     expect(fresh.locator("#peer-choice")).to_have_value("")
     expect(fresh.locator("#peer-reason")).to_have_value("")
