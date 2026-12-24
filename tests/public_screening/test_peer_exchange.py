@@ -133,9 +133,19 @@ def settle_and_export(page, lang, earlier):
         expect(bib).to_be_disabled()
 
     # Jump from the agreements filter to the one outstanding uncertain record.
-    page.locator("#peer-filter").select_option("same")
+    # Move focus before the next frame, as a fast keyboard user can do.
+    # Locator.press would refocus the button, concealing delayed focus theft.
+    expect(jump).to_be_enabled()
+    page.locator("#peer-filter").evaluate("""async select => {
+        select.focus();
+        select.value = "same";
+        select.dispatchEvent(new Event("change", {bubbles: true}));
+        document.getElementById("peer-next-unresolved").focus();
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    }""")
     expect(page.locator("#peer-paper")).to_contain_text(TITLES[1])
-    jump.press("Enter")
+    expect(jump).to_be_focused()
+    page.keyboard.press("Enter")
     expect(page.locator("#peer-filter")).to_have_value("review")
     expect(page.locator("#peer-paper")).to_be_focused()
     expect(page.locator("#peer-paper")).to_contain_text(TITLES[2])
@@ -245,8 +255,11 @@ def test_peer_exchange(page, lang, new_page):
     expect(page.locator("#peer-paper")).to_contain_text(TITLES[2])
     expect(page.locator("#peer-here")).to_have_text(label(lang, "Uncertain", "غير محسوم"))
     expect(page.locator("#peer-other")).to_have_text(label(lang, "Include", "إدراج"))
-    page.locator("#peer-filter").select_option("same")
+    filters = page.locator("#peer-filter")
+    filters.focus()
+    filters.select_option("same")
     expect(page.locator("#peer-paper")).to_contain_text(TITLES[1])
+    expect(filters).to_be_focused()
     expect(choice).to_have_count(0)
     report = download(page, page.locator("#peer-report"), REPORT)
     check_private_fields(report)
