@@ -40,7 +40,7 @@ def bibliography(page, control, filename):
         assert item.suggested_filename == filename
         assert item.failure() is None
         text = item.path().read_text(encoding="utf-8-sig")
-        assert PRIVATE not in text
+        assert PRIVATE.lower() not in text.lower()
         return text.strip().split("\n\n")
     finally:
         item.delete()
@@ -168,5 +168,66 @@ def test_citation_exports(page, lang):
     expect(status).to_be_visible()
     expect(bibtex).to_be_disabled()
     expect(ris).to_be_disabled()
+    check_language(page, lang)
+    check_layout(page)
+
+
+def test_doi_sharing(page, lang):
+    def label(en, ar):
+        return ar if lang == "ar" else en
+
+    open_review(page, lang, "solo")
+    accept = button(page, label("Import references", "استيراد المراجع"))
+    clean = "10.99999/holiday"
+    original = dict(REFERENCES[2], DOI=clean)
+    link = f"https://doi.org/{clean}?download={PRIVATE}#page2"
+    upload(page, [dict(original, DOI=link, URL=link)])
+    expect(page.locator("#doi-cleaned")).to_be_visible()
+    expect(page.locator("#doi-withheld")).to_have_count(0)
+    accept.click()
+    expect(page.locator(".solo-paper a.ev-open-source")).to_have_attribute(
+        "href", "https://doi.org/" + clean
+    )
+    upload(page, [original])
+    expect(page.locator("#solo-preview ul li")).to_have_count(1)
+    expect(accept).to_be_disabled()
+    button(page.locator("#solo-preview"), label("Cancel", "إلغاء")).click()
+    page.locator("#solo-question").fill("How frequent are weekend services?")
+    page.locator("#solo-criteria").fill("Study timetables for weekend departures.")
+    button(page, label("Save criteria", "حفظ المعايير")).click()
+    panel = page.locator("#reviewer-start")
+    panel.locator(":scope > summary").click()
+    panel.locator("#start-preview").click()
+    starter = download(page, panel.locator("#start-download"), "evidarium-reviewer-start.json")
+    assert starter["records"] == [original]
+
+    # A bare identifier may itself contain punctuation. Preserve it privately
+    # without guessing a different identifier or sending it on to a colleague.
+    ambiguous = f"10.99999/evening?download={PRIVATE}"
+    upload(page, [dict(REFERENCES[1], DOI=ambiguous)])
+    expect(page.locator("#doi-withheld")).to_be_visible()
+    expect(page.locator("#doi-cleaned")).to_have_count(0)
+    accept.click()
+    expect(page.locator("#doi-private")).to_be_visible()
+    page.locator("#solo-picker").select_option("2")
+    expect(page.locator(".solo-paper a.ev-open-source")).to_have_count(0)
+    expect(page.locator(".solo-paper")).not_to_contain_text(re.compile(PRIVATE, re.I))
+    panel.locator(":scope > summary").click()
+    panel.locator("#start-preview").click()
+    expect(panel.get_by_role("alert")).to_contain_text(
+        label("private link details", "تفاصيل رابط خاص")
+    )
+    expect(panel.locator("#start-download")).to_have_count(0)
+    section = page.locator("#solo-bibliography")
+    for extension, name in [
+        ("bib", label("Download BibTeX", "تنزيل BibTeX")),
+        ("ris", label("Download RIS", "تنزيل RIS")),
+    ]:
+        first, second = bibliography(page, button(section, name), f"evidarium-references-all.{extension}")
+        assert clean in first and original["title"] in first
+        assert REFERENCES[1]["title"] in second and "10.99999/" not in second
+    control = button(page, label("Download backup", "تنزيل نسخة احتياطية"))
+    backup = download(page, control, "evidarium-solo-backup.json")
+    assert [row["DOI"] for row in backup["records"]] == [clean, ambiguous.lower()]
     check_language(page, lang)
     check_layout(page)
