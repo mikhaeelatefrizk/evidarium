@@ -14,13 +14,14 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       browser_only: ${{ steps.scope.outputs.browser_only }}
+      reference_only: ${{ steps.scope.outputs.reference_only }}
       release: ${{ steps.scope.outputs.release }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Identify isolated public browser tests
+      - name: Determine browser, reference and release checks
         id: scope
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
@@ -31,8 +32,18 @@ jobs:
                [[ "$(git show "$BASE:package.json" | jq -re .version)" != "$(jq -re .version package.json)" ]]; }; then
             echo "release=true" >> "$GITHUB_OUTPUT"
           fi
+          # Fail on an unknown comparison. Manual runs and releases always
+          # require all engines. Only reference changes can use the non-training check.
+          reference_scope=reference_only=false
+          if [[ "$GITHUB_EVENT_NAME" != workflow_dispatch ]]; then
+            reference_scope=$(python3 -I -B -S scripts/reference-scope.py "$BASE" "$GITHUB_EVENT_NAME")
+          fi
+          case "$reference_scope" in
+            reference_only=true|reference_only=false) echo "$reference_scope" >> "$GITHUB_OUTPUT" ;;
+            *) echo "Reference verification scope is invalid" >&2; exit 1 ;;
+          esac
           # The hosted browser suite uses no local scientific engines.
-          # Keep engine checks for all application, mixed or unknown changes.
+          # Keep all non-training engine checks for every application change.
           if git cat-file -e "$BASE^{commit}" 2>/dev/null &&
              git diff --name-only "$BASE" HEAD -- tests/public_screening/ | grep . &&
              git diff --quiet "$BASE" HEAD -- . ':!tests/public_screening/' ':!README.md' \
@@ -123,9 +134,14 @@ jobs:
       - uses: r-lib/actions/setup-r@v2
         with:
           r-version: '4.5'
-      - name: Install actual scientific engines
+      - name: Install full release and engine dependencies
+        if: needs.scope.outputs.reference_only != 'true' || needs.scope.outputs.release == 'true'
+        run: python -m pip install -r companion/requirements.txt -r companion/engines/asreview.txt -r companion/engines/indra.txt
+      - name: Install reference verification dependencies without model training
+        if: needs.scope.outputs.reference_only == 'true' && needs.scope.outputs.release != 'true'
+        run: python -m pip install -r companion/requirements.txt -r companion/engines/indra.txt
+      - name: Prepare statistics and application dependencies
         run: |
-          python -m pip install -r companion/requirements.txt -r companion/engines/asreview.txt -r companion/engines/indra.txt
           Rscript -e 'install.packages(c("metafor", "jsonlite"), repos="https://cloud.r-project.org")'
           npm install --prefix .ci-deps --ignore-scripts saxes@6.0.0 jstat@1.9.6 unpdf@1.8.1
       - name: Configure test worker
@@ -137,8 +153,14 @@ jobs:
               shutil.copytree(Path('.ci-deps/node_modules')/name,Path('node_modules')/name)
           with open(os.environ['GITHUB_ENV'],'a') as f:
               f.write('EVIDARIUM_TEST_PYTHON='+sys.executable+'\n')
-      - name: Real approved scientific workflows
+      - name: Real approved scientific workflows including ranking
+        if: needs.scope.outputs.reference_only != 'true' || needs.scope.outputs.release == 'true'
         run: node --test tests/integration/engines.test.mjs
+      - name: Verify citation handoff, real statistics and evidence graphs without training
+        if: needs.scope.outputs.reference_only == 'true' && needs.scope.outputs.release != 'true'
+        run: |
+          node --test tests/screening-handoff.test.mjs tests/reference-identity.test.mjs tests/reference-urls.test.mjs
+          node --test --test-skip-pattern='^real ASReview ' tests/integration/engines.test.mjs
       - name: Independent website numerical reference
         run: python scripts/verify-web-science.py --output /tmp/web-science-reference.json
       - name: Build isolated Python image
@@ -162,7 +184,8 @@ jobs:
       github.event.repository.private == false &&
       github.ref == 'refs/heads/main' &&
       (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
-      needs.scope.outputs.release == 'true'
+      needs.scope.outputs.release == 'true' &&
+      needs.scope.outputs.reference_only != 'true'
     needs: [scope, runtime, scientific-engines, public-screening, package]
     permissions:
       contents: write
