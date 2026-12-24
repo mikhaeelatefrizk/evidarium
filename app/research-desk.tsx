@@ -20,14 +20,25 @@ function ReferenceLibrary({project,onChanged}:{project:string;onChanged:()=>Prom
  async function load(file?:File){if(!file)return;setError('');setPreview(null);setNotice(null);try{if(file.size>1024**2)throw Error('Import up to 1 MiB and 200 records at a time.');setRaw(new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer()));setName(file.name);setFormat(/\.json$/i.test(file.name)?'csl-json':'ris')}catch(e){setRaw('');setError((e as Error).message)}}
  async function inspect(){setBusy(true);setError('');setPreview(null);try{setPreview(await api(path+'/preview','POST',{text:raw,format}))}catch(e){setError((e as Error).message)}finally{setBusy(false)}}
  return <div className="modal-body">
-  <p>{t('Bring references from a reference manager or database using RIS or CSL JSON. Preview duplicates before adding records; existing metadata and screening decisions are preserved.')}</p>
+  <p>{t('Import RIS or CSL JSON. Matching DOIs keep the saved reference and its decisions. Without a DOI, we compare the full citation, abstract and source identifiers. Check possible repeats before importing.')}</p>
   <label>{t('Bibliography file')}<input type="file" accept=".ris,.json,application/json" disabled={busy} onChange={e=>load(e.target.files?.[0])}/></label>
   <label>{t('File format')}<select value={format} disabled={busy} onChange={e=>{setFormat(e.target.value);setPreview(null)}}><option value="ris">RIS</option><option value="csl-json">CSL JSON</option></select></label>
   {name&&<small dir="auto">{name}</small>}<button className="primary" disabled={!raw||busy} onClick={inspect}>{busy&&<Loader2 className="spin" size={15}/>} {t('Preview import')}</button>
   {error&&<p role="alert" className="inline-error">{message(error)}</p>}
   {notice&&<p role="status">{t('Added {added} records; kept {duplicates} existing references.',{added:formatNumber(notice.added),duplicates:formatNumber(notice.duplicates)})}</p>}
   {preview&&<><strong>{t('{added} new · {duplicates} duplicates',{added:formatNumber(preview.added),duplicates:formatNumber(preview.duplicates)})}</strong><p className="fine-print">{message(preview.notice)}</p>{preview.warnings.map((w:string,i:number)=><p className="inline-error" key={i}>{message(w)}</p>)}
-   <div className="desk-table-wrap"><table><thead><tr><th>{t('Reference')}</th><th>{t('Year')}</th><th>{t('Action')}</th></tr></thead><tbody>{preview.entries.map((e:Obj,i:number)=><tr key={i}><td dir="auto">{e.title}<small dir="auto">{e.authors}<br/><bdi dir="ltr">{e.doi}</bdi></small></td><td>{e.year||'—'}</td><td>{t(e.duplicate?'Keep existing':'Add')}</td></tr>)}</tbody></table></div>
+   {preview.entries.some((e:Obj)=>e.sameTitle)&&<p role="status">{t('Some references have the same title but different details. We will add them separately. Check the source file for different versions of the same report.')}</p>}
+   <div className="desk-table-wrap"><table><thead><tr><th>{t('Reference')}</th><th>{t('Year')}</th><th>{t('Action')}</th></tr></thead><tbody>
+    {preview.entries.map((e:Obj,i:number)=><tr key={i}>
+     <td dir="auto">{e.title}<small dir="auto">{e.authors}<br/><bdi dir="ltr">{e.doi}</bdi></small></td>
+     <td>{e.year||'—'}</td>
+     <td>{e.duplicate?t('Keep existing'):t('Add')}
+      {e.match==='doi'&&<small>{t('Matching DOI')}</small>}
+      {e.match==='details'&&<small>{t('Matching reference details')}</small>}
+      {e.sameTitle&&<small>{t('Same title, different details')}</small>}
+     </td>
+    </tr>)}
+   </tbody></table></div>
    <button className="primary" disabled={busy} onClick={async()=>{setBusy(true);setError('');try{const result=await api(path+'/import','POST',{text:raw,format,sha256:preview.sha256});setNotice({added:result.added,duplicates:result.duplicates});setPreview(null);setRaw('');await onChanged()}catch(e){setError((e as Error).message)}finally{setBusy(false)}}}>{t('Import reviewed records')}</button></>}
   <div className="divider"/><strong>{t('Export the saved reference library')}</strong><div className="desk-actions">{[['csl-json','CSL JSON'],['ris','RIS'],['bibtex','BibTeX']].map(([key,label])=><a className="secondary" href={'/api/'+path+'?format='+key} key={key} download><Download size={14}/><bdi dir="ltr">{label}</bdi></a>)}</div>
   <p className="fine-print">{t('Exports contain bibliographic metadata. Attachments and reference-manager collections are separate. Names already stored as a single display string are exported as a literal author rather than guessed.')}</p>

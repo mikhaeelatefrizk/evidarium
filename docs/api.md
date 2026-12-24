@@ -40,6 +40,17 @@ Local-only routes:
 
 Hosted calls to inference/execution return a clear conflict response explaining the local-edition requirement. The local UI polls project state; this release does not expose a general public task-execution API, cross-origin API token, or remotely accessible worker.
 
+## Project restore checks
+
+`POST /projects/:id/import` accepts an Evidarium project JSON file. Use a new project to keep a separate copy. A successful import may remap a source citation to an existing record only when the citation details, stage, decision and reason still match at commit. The importer checks the title, DOI, authors, year, abstract, URL, external ID, PMCID and stored bibliography metadata. A repeated project import can still create additional copies of notes or manuscripts.
+
+- **400** indicates invalid input, including an unknown stage or decision, exclusion without a reason, conflicting source and CSL DOIs, or two imported sources that would share a record. Missing stage and decision fields default to `title_abstract` and `unknown`. A DOI supplied only in CSL metadata becomes the source DOI.
+- **409** indicates a conflict, for example multiple saved matches or a difference in a matched record. The transaction leaves the project unchanged. Keep both originals and try restoring the file into a new project. Compare the versions before reconciling decisions.
+
+Recognized source citations in note prose and manuscripts follow the new source IDs, including citations with page or section details. Code examples stay literal. A remapped note over 50,000 characters fails the import. A saved bibliography record can contain up to 50,000 characters of serialized metadata. A URL may occupy up to 4,000 characters before encoding and up to 10,000 in storage. Check long international URLs and retain the original file.
+
+These checks apply to project JSON. A bibliography file does not carry the project’s screening decisions.
+
 ## Added in 0.2
 
 | Method and path | Behavior |
@@ -79,6 +90,18 @@ All project paths below require the authenticated owner. Unsafe methods retain o
 | GET | `/api/projects/:id/manuscripts/:document/export?format=html` | Saved version export; also `markdown` or `source` |
 | GET | `/api/projects/:id/screening-ledger` | Recorded stage decisions, searches and import events; `?format=csv` for stage rows |
 | GET | `/api/files/:id/upload-status` | Name, size, state, part size and checked/reserved part hashes; no storage key or upload credential |
+
+The companion preserves a supplied CSL JSON `genre` as plain text, up to 3,000 characters. A thesis exports to BibTeX as `@misc` with that designation in `howpublished` or the generic label `Thesis` when absent. RIS `THES` alone cannot specify a degree. For theses the companion maps the RIS type of work (`M3`) to `genre` in both directions. Conflicting designations generate a warning and leave the designation blank. Other RIS types retain the warning for an unmapped `M3`. Previously discarded fields cannot be recovered by re-exporting. Compare the citation with the original document.
+
+Chapter and conference entries put their container in `booktitle`, while journal articles use `journal`. A report maps its publisher to `institution`. BibTeX also includes supplied ISBN, ISSN, publisher location and edition. Individual bibliography styles can omit fields when rendering. See the [BibTeX entry and field definitions](https://tug.ctan.org/biblio/bibtex/contrib/doc/btxdoc.pdf#page=8).
+
+RIS can use the same `SN` tag for an ISBN or ISSN. The importer distinguishes eight-character ISSNs from ten- and thirteen-character ISBNs by form, allowing spaces and hyphens. A recognized label must agree with the form. No checksum or registration is verified. It keeps one value of each kind, warns about additional or unrecognized values and exports both as separate `SN` lines when present. Some readers keep only the first. Keep the CSL JSON for separate fields.
+
+For structured author names, RIS uses `Family, Given, Suffix` and BibTeX uses `Family, Suffix, Given`. BibTeX citation keys start with `ev` followed by the alphanumeric characters of the stored ID. If those keys collide ignoring case, subsequent entries receive `-2`, `-3` and so on in export order. Save the exported file if you reference those keys in a manuscript.
+
+**Reference matching in the companion.** Direct entry, bibliography imports and project interchange use the same rule within a project. Matching normalized DOIs identify a duplicate. Without a DOI the complete stored citation must match, including title punctuation and case, publication details, abstract, link and source identifiers. Personal notes and screening decisions do not determine identity. A CSL or RIS export can supply the saved row ID in place of an external ID when the citation itself still matches. Format conversion can lose details, so review the preview before importing.
+
+Each preview entry reports `match` as `"doi"`, `"details"` or `null`. A new entry has `sameTitle: true` if it shares its exact title with an existing or earlier incoming record. Duplicates keep the first record and its decisions. A project import that would map two incoming sources to one destination returns HTTP 400 without writing any part of the project. Original data already discarded by older imports must be checked against the original bibliography.
 
 Numbering follows the first occurrence of each saved source in prose. Both `[S:id, p. 12]` and `[S:id, § 3, table 2]` use the same reference number and keep their individual locations. Confirm page and section details with the original report. File references remain literal in the manuscript.
 

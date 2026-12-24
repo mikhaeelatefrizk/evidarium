@@ -3,6 +3,112 @@ import {handleApi,PART_SIZE} from '../lib/core.mjs';import {createDB,createBucke
 async function fixture(t){const root=await mkdtemp(path.join(os.tmpdir(),'evidarium-writing-')),db=createDB(path.join(root,'db.sqlite'),fileURLToPath(new URL('../drizzle',import.meta.url))),bucket=createBucket(path.join(root,'files'));t.after(async()=>{db.close();await rm(root,{recursive:true,force:true})});const ctx={db,bucket,user:{userId:'alice'}},call=(route,method='GET',body,owner='alice',headers={})=>handleApi(new Request('https://test.invalid/api/'+route,{method,headers:{'content-type':'application/json',...headers},...(body!==undefined?{body:JSON.stringify(body)}:{})}),{...ctx,user:owner?{userId:owner}:null});const project=await(await call('projects','POST',{title:'Writing workflow'})).json();return {root,db,bucket,ctx,call,project};}
 const csl=[{id:'example',type:'article-journal',title:'A measured result',author:[{family:'Rizk',given:'Mikhaeel'},{literal:'Research consortium'}],issued:{'date-parts':[[2024,6,12]]},'container-title':'Journal of Test Evidence',volume:'12',issue:'2',page:'10-18',DOI:'https://doi.org/10.1234/Example',URL:'https://example.org/paper',abstract:'A measured outcome was observed in the independent sample.'}];
 const ris='TY  - JOUR\r\nTI  - A measured result\r\nAU  - Rizk, Mikhaeel\r\nAU  - Research consortium\r\nPY  - 2024\r\nDO  - 10.1234/Example\r\nAB  - A measured outcome\r\n      continued on the next line.\r\nJO  - Journal of Test Evidence\r\nVL  - 12\r\nSP  - 10\r\nEP  - 18\r\nER  -\r\n';
+test('BibTeX keeps venue and degree provenance after a saved library export',async t=>{
+ const {call,project}=await fixture(t),route='projects/'+project.id+'/bibliography';
+ const records=[
+  {type:'thesis',title:'An unspecified thesis'},
+  {type:'thesis',title:'A graduate thesis',genre:"Master's thesis",publisher:'Example University'},
+  {type:'paper-conference',title:'A presented paper','container-title':'Proceedings of A & B'},
+  {type:'chapter',title:'A book chapter','container-title':'Handbook',publisher:'Books',ISBN:'9781234567890'},
+  {type:'article-journal',title:'A journal paper','container-title':'Journal',ISSN:'1234-5678',
+   author:[{given:'Eli',family:'Example',suffix:'Jr.'},{literal:'Cities and Towns'}]},
+  {type:'report',title:'An issued report',publisher:'Review Council'}
+ ];
+ const body={format:'csl-json',text:JSON.stringify(records)};
+ const preview=await(await call(route+'/preview','POST',body)).json();
+ assert.equal(preview.added,records.length);
+ const saved=await call(route+'/import','POST',{...body,sha256:preview.sha256});
+ assert.equal(saved.status,201);
+ const response=await call(route+'?format=bibtex');
+ assert.equal(response.status,200);
+ const bib=await response.text(),entries=bib.split('\n\n');
+ assert.equal(entries.length,records.length);
+ assert.doesNotMatch(bib,/@phdthesis/i);
+ const entry=title=>entries.find(text=>text.includes('title = {'+title+'}'));
+ assert.match(entry(records[0].title),/^@misc\{[^]*howpublished = \{Thesis\}/);
+ assert.match(entry(records[1].title),/howpublished = \{Master's thesis\}/);
+ assert.match(entry(records[2].title),/^@inproceedings\{[^]*booktitle = \{Proceedings of A \\& B\}/);
+ assert.match(entry(records[3].title),/^@incollection\{[^]*booktitle = \{Handbook\}/);
+ assert.match(entry(records[3].title),/isbn = \{9781234567890\}/);
+ assert.match(entry(records[4].title),/author = \{Example, Jr\., Eli and \{Cities and Towns\}\}/);
+ assert.match(entry(records[4].title),/journal = \{Journal\}/);
+ assert.match(entry(records[4].title),/issn = \{1234-5678\}/);
+ assert.match(entry(records[5].title),/^@techreport\{[^]*institution = \{Review Council\}/);
+ const round=await(await call(route)).json();
+ assert.equal(round.find(c=>c.title===records[1].title).genre,records[1].genre);
+});
+test('RIS THES does not imply a doctoral degree and new BibTeX fields stay escaped',()=>{
+ const raw='TY  - THES\nTI  - Study\nPY  - 2025\nER  -\n';
+ const thesis={id:'record',...parseReferences(raw,'ris').records[0]};
+ assert.match(exportReferences([thesis],'bibtex'),/^@misc\{[^]*howpublished = \{Thesis\}/);
+ const source={type:'thesis',title:'Research',genre:'Thesis }\n@article{x, title={test}} & \\input{file}'};
+ const record={id:'sample',...parseReferences(JSON.stringify([source]),'csl-json').records[0]};
+ const bib=exportReferences([record],'bibtex');
+ assert.equal(bib.split('\n').filter(line=>line.startsWith('@')).length,1);
+ assert.match(bib,/howpublished = \{Thesis \\\} @article\\\{/);
+ assert.match(bib,/\\& \\textbackslash/);
+});
+test('RIS publication numbers follow their form, including conference ISBN and repeated SN',()=>{
+ const raw='TY  - CPAPER\nTI  - Workshop\nT2  - Proceedings\nSN  - ISBN-13: 978-0-306-40615-7\nSN  - ISSN 0378-5955\nAU  - Example, Eli, Jr.\nER  -\n';
+ const {records,warnings}=parseReferences(raw,'ris');
+ assert.deepEqual(warnings,[]);
+ const item={...records[0],id:'conference'};
+ const exported=exportReferences([item],'ris');
+ assert.match(exported,/AU  - Example, Eli, Jr\.\r\n/);
+ assert.match(exported,/SN  - 978-0-306-40615-7\r\nSN  - 0378-5955\r\n/);
+ const reimported=parseReferences(exported,'ris').records[0];
+ const csl=JSON.parse(reimported.metadata).csl;
+ assert.equal(csl.ISBN,'978-0-306-40615-7');
+ assert.equal(csl.ISSN,'0378-5955');
+ assert.deepEqual(csl.author,[{family:'Example',given:'Eli',suffix:'Jr.'}]);
+ const bib=exportReferences([reimported],'bibtex');
+ assert.match(bib,/author = \{Example, Jr\., Eli\}/);
+ assert.match(bib,/isbn = \{978-0-306-40615-7\}/);
+ assert.match(bib,/issn = \{0378-5955\}/);
+ assert.match(bib,/booktitle = \{Proceedings\}/);
+});
+test('RIS metadata retains explicit thesis designations without guessing or changing article titles',()=>{
+ const raw="TY  - THES\nTI  - R&D, and its limits\nM3  - Master's thesis\nA1  - Example, , III\nER  -\n";
+ const {records,warnings}=parseReferences(raw,'ris');
+ assert.deepEqual(warnings,[]);
+ const exported=exportReferences([{...records[0],id:'work'}],'ris');
+ assert.match(exported,/M3  - Master's thesis\r\n/);
+ const round=parseReferences(exported,'ris').records[0];
+ const fields=JSON.parse(round.metadata).csl;
+ assert.equal(fields.genre,"Master's thesis");
+ assert.equal(fields.author[0].suffix,'III');
+ assert.equal(fields.title,'R&D, and its limits');
+ assert.match(exportReferences([round],'bibtex'),/howpublished = \{Master's thesis\}/);
+ const ambiguous=parseReferences(raw.replace('M3  -',"M3  - PhD thesis\nM3  -"),'ris');
+ assert.ok(ambiguous.warnings.some(w=>w.includes('M3')));
+ assert.match(exportReferences(ambiguous.records,'bibtex'),/howpublished = \{Thesis\}/);
+ const long=raw.replace("Master's thesis",'x'.repeat(3001));
+ assert.throws(()=>parseReferences(long,'ris'),/too long/);
+ const hostile={title:'Record',type:'thesis',genre:'Test\nER  -\nTY  - JOUR\nTI  - Wrong'};
+ const escaped=exportReferences(parseReferences(JSON.stringify([hostile]),'csl-json').records,'ris');
+ assert.equal(parseReferences(escaped,'ris').records.length,1);
+});
+test('RIS ambiguous identifiers are flagged without overriding clear ones',()=>{
+ const raw='TY  - BOOK\nTI  - Book\nSN  - 0-8044-2957-X\nSN  - ISBN 0378-5955\nSN  - 9780306406157\nSN  - anything else\nER  -\n';
+ const {records,warnings}=parseReferences(raw,'ris');
+ const fields=JSON.parse(records[0].metadata).csl;
+ assert.equal(fields.ISBN,'0-8044-2957-X');
+ assert.ok(!fields.ISSN);
+ assert.ok(warnings.some(w=>w.includes('SN')));
+ assert.ok(warnings.some(w=>w.includes('multiple ISBN')));
+ const article=parseReferences('TY  - JOUR\nTI  - Article\nSN  - 2434-561X\nER  -\n','ris');
+ assert.equal(JSON.parse(article.records[0].metadata).csl.ISSN,'2434-561X');
+});
+test('BibTeX key collisions leave existing unrelated keys unchanged',()=>{
+ const records=['x-y','xy','xy2','XY','xy','!!!','α'].map((id,i)=>({id,title:'Entry '+i}));
+ const bib=exportReferences(records,'bibtex');
+ const keys=[...bib.matchAll(/^@misc\{([^,]+),/gm)].map(m=>m[1]);
+ assert.equal(keys.length,records.length);
+ assert.equal(new Set(keys.map(key=>key.toLowerCase())).size,records.length);
+ assert.equal(keys[0],'evxy');
+ assert.equal(keys[2],'evxy2');
+ assert.equal(exportReferences(records,'bibtex'),bib);
+});
 test('RIS import handles CRLF, multiple authors and continuation lines without guessing names',()=>{const {records}=parseReferences(ris,'ris');assert.equal(records[0].doi,'10.1234/example');assert.equal(records[0].year,2024);assert.match(records[0].abstract,/outcome\ncontinued/);const meta=JSON.parse(records[0].metadata).csl;assert.deepEqual(meta.author,[{family:'Rizk',given:'Mikhaeel'},{literal:'Research consortium'}]);assert.equal(meta.page,'10-18');assert.equal(meta['container-title'],'Journal of Test Evidence');});
 test('malformed imports fail as a whole and unsafe URLs are not executable metadata',()=>{assert.throws(()=>parseReferences(ris.replace('ER  -',''),'ris'),/missing ER/);assert.throws(()=>parseReferences(JSON.stringify([...csl,{title:''}]),'csl-json'),/no title/);assert.throws(()=>parseReferences('{}','csl-json'),/array/);assert.throws(()=>parseReferences(JSON.stringify(Array(201).fill(csl[0])),'csl-json'),/200/);assert.throws(()=>parseReferences('x'.repeat(1024**2+1),'ris'),/1 MiB/);assert.equal(parseReferences(JSON.stringify([{...csl[0],URL:'javascript:alert(1)'}]),'csl-json').records[0].url,'');});
 test('CSL fields survive export and BibTeX/RIS cannot inject records through text',()=>{const source={id:'source-1',...parseReferences(JSON.stringify(csl),'csl-json').records[0]},round=JSON.parse(exportReferences([source],'csl-json'))[0];assert.deepEqual(round.author,csl[0].author);assert.deepEqual(round.issued,csl[0].issued);assert.equal(round['container-title'],csl[0]['container-title']);assert.equal(round.DOI,'10.1234/example');const bad={...source,title:'Bad }\n@article{evil, title={x}} & \\input{secret}'};const bib=exportReferences([bad],'bibtex');assert.equal(bib.split('\n').filter(x=>x.startsWith('@')).length,1);assert.match(bib,/\\textbackslash/);const output=exportReferences([{...source,title:'a\nER  -\nTY  - BOOK'}],'ris');assert.equal(output.split('\r\n').filter(x=>x==='ER  -').length,1);});

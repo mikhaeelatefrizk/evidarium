@@ -39,13 +39,21 @@ Tokens are kept in `keyring`, never a plaintext fallback. A working Windows Cred
 
 Environment variables are read by the local process. Never put tokens into source files or a public hosting manifest.
 
+## Check references before screening
+
+Open **Reference library** and preview a RIS or CSL JSON file. **Matching DOI** and **Matching reference details** keep the first record and its saved decisions. **Same title, different details** adds another record. For example, two annual reports may have the same title and different publication years. Compare the originals before counting them as separate studies. Missing details or a changed catalogue identifier can also cause a repeat to appear separately.
+
+If a project import reports that two references would share one record, nothing was written. Keep the original export. Check both references, decisions and linked citations in the original project before preparing a corrected copy. Opening a fresh project avoids conflicts with records you already have. Previously skipped references cannot be recovered from a title alone. Revisit the original bibliography and check the linked evidence.
+
 ## Backup and transfer
 
 Close Evidarium before copying the data directory for a filesystem backup, so SQLite WAL data is consistent. Back up the entire data directory, not only `research.sqlite`. OS-keyring credentials are separate and are not part of the project backup. Reauthorize on a new machine rather than copying session tokens.
 
-Project JSON export is portable research metadata, including messages, notes, decisions, receipts, run records, and audit events. Download each original separately. Import into a new empty project when you want a separate copy. Source IDs in recognized source citations are remapped. File citations cannot resolve until the corresponding originals are separately supplied; imported claims retain their quoted text but are labeled externally supplied and unreviewed. Imported run results are not marked as locally executed.
+Project JSON export is portable research metadata, including messages, notes, decisions, receipts, run records, and audit events. Download each original separately. Import into a new empty project when you want a separate copy. Source IDs in recognized citations in notes and manuscripts are remapped. Check page details after transfer. Code examples retain their original text. File citations cannot resolve until the corresponding originals are separately supplied; imported claims retain their quoted text but are labeled externally supplied and unreviewed. Imported run results are not marked as locally executed.
 
-Import limits: 1,000 sources; 100 notes; 500 messages; 100 tasks; 500 receipts; 1,000 audit entries. Oversized collections are rejected before import. The import is not a single cross-table transaction: an operational failure can leave a partial import with its started audit event. Inspect the record before retrying into a fresh project.
+The project file accepts up to 1,000 sources, 100 notes, 500 messages, 100 tasks, 500 receipts, 1,000 audit entries and 20 manuscripts. The database saves the import in one transaction. If the connection drops, check the destination before retrying. A successful retry can duplicate notes or drafts.
+
+To keep screening decisions, use the project JSON export. A matching citation can reuse a saved record only if its details, screening stage, decision and reason agree. If the importer reports a conflict, keep both copies and restore into a new empty project. Check conflicting identifiers or missing exclusion reasons against the original records. [Project restore checks](api.md#project-restore-checks) lists the conditions that stop an import.
 
 ## Recovery
 
